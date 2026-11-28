@@ -167,6 +167,13 @@ There are seven cinematic camera tours, and every caption number is computed liv
 - *Tongues of the Indus*
 - *Caravans & Corridors*
 
+On a phone, the tour card folds into a small radial badge in the corner that shows the stop's progress; hold it to
+peek at the card, or tap to pin it open.
+
+| Desktop: the K2 tour card | Phone: the tour badge |
+|:-:|:-:|
+| <img src="docs/images/guided-tour.webp" width="420" alt="From K2 to the Arabian Sea tour, first stop: K2, with the full tour card"> | <img src="docs/images/mobile-tour-badge.webp" width="200" alt="The K2 tour on a phone, with the radial tour badge in the top-right corner"> |
+
 ### District Duel
 
 Pick any two districts by typing, clicking the map, or using a preset such as Lahore vs South Karachi, Faisalabad vs
