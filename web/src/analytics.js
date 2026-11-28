@@ -160,7 +160,11 @@ export function instrument(instance) {
   }, true);
   wrap(A.tours, 'run', (k) => track('tour_start', { tour_name: A.tours?.tours?.[k]?.title }), true);
   wrap(A.tours, 'show', (i) => {
-    const t = A.tours?.active;
-    if (t && i >= (t.steps?.length ?? 0) - 1) track('tour_complete', { tour_name: t.title });
+    // active is {tour, i, token}: the steps hang off active.tour, not active.
+    // Reading active.steps made the length 0, so every step counted as a
+    // finished tour and tour_name was never recorded.
+    const a = A.tours?.active;
+    const steps = a?.tour?.steps;
+    if (steps && i === steps.length - 1) track('tour_complete', { tour_name: a.tour.title });
   }, true);
 }
