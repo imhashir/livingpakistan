@@ -1,6 +1,6 @@
 // The hex board: one InstancedMesh of extruded hex prisms (land, sea floor, lakes) + instanced low-poly peaks.
 import * as THREE from 'three';
-import { HexGrid } from '../hex.js';
+import { HexGrid, ODD_RING, EVEN_RING } from '../hex.js';
 import { requestRender } from './frame.js';
 import { setLow } from './environment.js';
 
@@ -256,7 +256,8 @@ export class Board {
     });
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.computeBoundingSphere();
-    const w = this.world;
+    // the tallest prism top bounds the slab pick() searches
+    this.maxTop = this.cells.reduce((mx, c) => Math.max(mx, this.topY(c)), FLOOR);
     const up = new THREE.Vector3(0, 1, 0);
     this.peakList.forEach(([c, j, rise], k) => {
       const [x, z] = this.worldXZ(c);
@@ -332,6 +333,19 @@ export class Board {
     requestRender();
   }
 
+  /** The board's current colouring (tiles, peaks, lens flags), for restoreColors(). */
+  snapshotColors() {
+    return { tiles: this.mesh.instanceColor.array.slice(), peaks: this.peaks.instanceColor?.array.slice(),
+      lens: this.uniforms.uLens.value, dim: this.peakUniforms.uDim.value };
+  }
+
+  restoreColors(s) {
+    this.mesh.instanceColor.array.set(s.tiles); this.mesh.instanceColor.needsUpdate = true;
+    if (s.peaks && this.peaks.instanceColor) { this.peaks.instanceColor.array.set(s.peaks); this.peaks.instanceColor.needsUpdate = true; }
+    this.uniforms.uLens.value = s.lens; this.peakUniforms.uDim.value = s.dim;
+    requestRender();
+  }
+
   setGlow(fn) {
     this.cells.forEach((c, k) => { this.glow[k] = fn(c); });
     this.mesh.geometry.attributes.aGlow.needsUpdate = true;
@@ -348,12 +362,56 @@ export class Board {
   /** Low tier: one noise octave on the tiles, no flicker in the night glow. */
   setQuality(q) { setLow(this.material, q.cheap); }
 
+  /**
+   * The hex prism under a ray, or null. Gives exactly what raycaster.intersectObject(mesh) would,
+   * but tests only the prisms whose hex the ray crosses while it is between the tallest top and
+   * the floor (a few dozen) instead of every instance. Each prism stands inside its own hex.
+   */
   pick(raycaster) {
-    const hit = raycaster.intersectObject(this.mesh, false)[0];
-    if (!hit || hit.instanceId == null) return null;
-    return { cell: this.cells[hit.instanceId], point: hit.point };
+    const ray = raycaster.ray, o = ray.origin, d = ray.direction, g = this.grid;
+    // the stretch of the ray inside the slab FLOOR ≤ y ≤ maxTop
+    let t0 = raycaster.near, t1 = raycaster.far;
+    if (Math.abs(d.y) < 1e-9) { if (o.y < FLOOR || o.y > this.maxTop) return null; }
+    else {
+      const a = (this.maxTop - o.y) / d.y, b = (FLOOR - o.y) / d.y;
+      t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+    }
+    if (!(t1 >= t0)) return null;
+    // walk the ray's footprint in ≤ 2-unit steps; each step's hex and its ring are candidates
+    const run = Math.hypot(d.x, d.z) * (t1 - t0), n = Math.min(4000, Math.ceil(run / 2) + 1);
+    const seen = this._pickSeen ||= new Uint32Array(this.cells.length), stamp = (this._pickStamp = (this._pickStamp + 1) >>> 0 || 1);
+    if (stamp === 1) seen.fill(0);
+    const cand = this._pickCand ||= [];
+    cand.length = 0;
+    const take = (c, r) => {
+      if (c < 0 || c >= g.cols || r < 0 || r >= g.rows) return;
+      const k = this.instanceOf[g.index(c, r)];
+      if (k >= 0 && seen[k] !== stamp) { seen[k] = stamp; cand.push(k); }
+    };
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? t0 : t0 + ((t1 - t0) * i) / (n - 1);
+      const [c, r] = g.colRowAt(o.x + d.x * t - this.ox, o.z + d.z * t - this.oz);
+      take(c, r);
+      for (const [dc, dr] of (r & 1) ? ODD_RING : EVEN_RING) take(c + dc, r + dr);
+    }
+    // same per-instance test three's InstancedMesh.raycast runs, on the candidates only
+    const mesh = this.mesh, probe = (this._pickProbe ||= new THREE.Mesh());
+    probe.geometry = mesh.geometry; probe.material = mesh.material;
+    const local = _m4a, world = _m4b, hits = _hits;
+    let best = null;
+    for (const k of cand) {
+      mesh.getMatrixAt(k, local);
+      probe.matrixWorld = world.multiplyMatrices(mesh.matrixWorld, local);
+      hits.length = 0;
+      probe.raycast(raycaster, hits);
+      for (const h of hits) if (!best || h.distance < best.distance) { best = h; best.instanceId = k; }
+    }
+    if (!best) return null;
+    return { cell: this.cells[best.instanceId], point: best.point };
   }
 }
+
+const _m4a = new THREE.Matrix4(), _m4b = new THREE.Matrix4(), _hits = [];
 
 /** Remove CylinderGeometry's last group (the bottom cap) from the index. */
 function dropBottomCap(geo) {
