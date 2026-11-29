@@ -51,7 +51,6 @@ export class Board {
   // ---- geometry helpers
   worldXZ(cell) { const [x, y] = this.grid.center(cell); return [x + this.ox, y + this.oz]; }
   mapToWorld(x, y) { return [x + this.ox, y + this.oz]; }
-  isPak(cell) { return this.world.owner[cell] >= 0; }
   topY(cell) {
     const w = this.world;
     if (w.water[cell] === 1 || w.water[cell] === 2) return -0.6 - Math.min(this.coastDist[cell], 10) * 0.55;
