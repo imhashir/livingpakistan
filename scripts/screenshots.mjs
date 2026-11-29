@@ -9,8 +9,11 @@ const browser = await chromium.launch({
          '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1 });
+// screenshots are robots: never let them reach Google Analytics
+const GA = /googletagmanager\.com|google-analytics\.com|analytics\.google\.com|doubleclick\.net/;
+await page.route(GA, (r) => r.abort());
 const errors = [];
-page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`[${m.type()}] ${m.text()}`); });
+page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !GA.test(m.location().url || '')) errors.push(`[${m.type()}] ${m.text()}`); });
 page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__livingpakistan_ready === true, null, { timeout: 120000 }).catch(() => {});
