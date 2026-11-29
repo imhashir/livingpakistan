@@ -325,8 +325,10 @@ async function runScenario(browser, sc, url) {
     const data = res.filter((r) => /\/data\/.*\.json/.test(r.name)).map((r) => ({ file: r.name.split('/').pop(), ms: +r.duration.toFixed(1), bytes: r.transferSize || r.encodedBodySize }));
     const js = res.filter((r) => /assets\/.*\.js/.test(r.name)).map((r) => ({ file: r.name.split('/').pop(), ms: +r.duration.toFixed(1), bytes: r.transferSize || r.encodedBodySize }));
     const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
+    // the app's own boot phases (web/src/main.js), when the build has them
+    const marks = Object.fromEntries(performance.getEntriesByType('mark').filter((m) => m.name.startsWith('lp:')).map((m) => [m.name.slice(3), +m.startTime.toFixed(0)]));
     return { fcpMs: fcp ? +fcp.toFixed(0) : null, firstFrameMs: B.t.firstFrame ? +B.t.firstFrame.toFixed(0) : null, dclMs: +(B.t.dcl || nav.domContentLoadedEventEnd).toFixed(0), mapVisibleMs: B.t.mapVisible ? +B.t.mapVisible.toFixed(0) : null,
-      readyMs: +B.t.ready.toFixed(0), dataFetch: data, jsFetch: js,
+      readyMs: +B.t.ready.toFixed(0), marks, dataFetch: data, jsFetch: js,
       longTasks: { n: B.lt.length, totalMs: +B.lt.reduce((s, x) => s + x[1], 0).toFixed(0), maxMs: +Math.max(0, ...B.lt.map((x) => x[1])).toFixed(0) } };
   });
   load.scriptDurationMs = +(mLoad.ScriptDuration * 1000).toFixed(0);
