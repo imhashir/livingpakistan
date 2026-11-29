@@ -243,6 +243,14 @@ const LENSES = () => {
   return { lenses: ids.length, totalMs: +total.toFixed(1), medianMs: v[v.length >> 1], maxMs: v[v.length - 1], per };
 };
 
+// relief change: the slider rebuilds borders, rivers/roads, every site marker and the flood caps
+const RELIEF = () => {
+  const a = window.__livingpakistan, ts = [];
+  for (const v of [14, 12, 20, 12, 8, 12]) { const t = performance.now(); a.setRelief(v); ts.push(performance.now() - t); }
+  ts.sort((x, y) => x - y);
+  return { changes: ts.length, medianMs: +ts[ts.length >> 1].toFixed(1), maxMs: +ts[ts.length - 1].toFixed(1) };
+};
+
 // tour flight: play the first tour and watch frames while the camera flies its first stops
 const TOUR = (ms) => new Promise((resolve) => {
   const a = window.__livingpakistan, B = window.__bench, r0 = B.renders, frames = []; let last = null;
@@ -362,6 +370,7 @@ async function runScenario(browser, sc, url) {
   // ---- picking and lens recompute, timed in the page (same CPU throttle)
   const pick = await page.evaluate(PICK);
   const lenses = await page.evaluate(LENSES);
+  const relief = await page.evaluate(RELIEF);
   // ---- hover sweep with a still camera: raycast cost
   await page.evaluate(() => { const a = window.__livingpakistan; a.home(true); a.stage.invalidate?.({ shadows: false }); });
   await page.waitForTimeout(800);
@@ -390,7 +399,7 @@ async function runScenario(browser, sc, url) {
       drawCallsPerFrame: +orbit.calls.toFixed(0), trianglesPerFrame: Math.round(orbit.triangles), geometries: orbit.geometries, textures: orbit.textures, programs: orbit.programs,
       longTasks: { n: orbitLT.length, totalMs: +orbitLT.reduce((s, x) => s + x[1], 0).toFixed(0) }, heap: heapStats(orbit.heap, ORBIT_MS), gc: gcFromTrace(trace) },
     tour: { ...frameStats(tour.frames), renders: tour.renders, reachedStep: tour.reachedStep },
-    pick, lenses,
+    pick, lenses, relief,
     hover: { ...frameStats(hover.frames), renders: hover.renders, mainThreadBusyPct: busy(mh0, mh1, hover.ms) },
     idle: { rendersPerSec: +(idle.renders / (idle.ms / 1000)).toFixed(1), mainThreadBusyPct: busy(mi0, mi1, idle.ms), rafFps: +(1000 * idle.frames.length / idle.ms).toFixed(1) },
     memory: { jsHeapAfterLoadMB: heapAfterLoad ? +(heapAfterLoad / 1048576).toFixed(1) : null, jsHeapEndMB: heapEnd ? +(heapEnd.used / 1048576).toFixed(1) : null,
@@ -462,7 +471,7 @@ try {
     runs.sort((x, y) => x.load.readyMs - y.load.readyMs);
     const r = runs[runs.length >> 1];
     if (REPEAT > 1) r.repeats = runs.map((x) => ({ readyMs: x.load.readyMs, orbitFps: x.orbit.avgFps, tourFps: x.tour.avgFps, pickMs: x.pick.board.msPerCall, lensesMs: x.lenses.totalMs }));
-    process.stderr.write(`ready ${r.load.readyMs} ms, orbit ${r.orbit.avgFps} fps (p5 ${r.orbit.p5Fps}), tour ${r.tour.avgFps} fps, pick ${r.pick.board.msPerCall} ms, lenses ${r.lenses.totalMs} ms, idle ${r.idle.rendersPerSec} renders/s\n`);
+    process.stderr.write(`ready ${r.load.readyMs} ms, orbit ${r.orbit.avgFps} fps (p5 ${r.orbit.p5Fps}), tour ${r.tour.avgFps} fps, pick ${r.pick.board.msPerCall} ms, lenses ${r.lenses.totalMs} ms, relief ${r.relief.medianMs} ms, idle ${r.idle.rendersPerSec} renders/s\n`);
     result.scenarios.push(r);
   }
 } finally { await browser.close(); await server.stop(); }

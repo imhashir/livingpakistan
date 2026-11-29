@@ -19,6 +19,7 @@ const ROWS = [
   ['Tour flight median frame (ms)', (s) => s.tour?.medianMs ?? null, 'lower'],
   ['Hex pick (ms / call)', (s) => s.pick?.board.msPerCall ?? null, 'lower'],
   ['All 24 lenses repainted (ms)', (s) => s.lenses?.totalMs ?? null, 'lower'],
+  ['Relief change, full rebuild (ms)', (s) => s.relief?.medianMs ?? null, 'lower'],
   ['Hover avg FPS', (s) => s.hover.avgFps, 'higher'],
   ['Idle renders / s', (s) => s.idle.rendersPerSec, 'lower'],
   ['Idle main-thread busy %', (s) => s.idle.mainThreadBusyPct, 'lower'],
