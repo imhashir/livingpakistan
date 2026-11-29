@@ -91,7 +91,7 @@ const lens = new LensEngine(app);
 const ids = data.atlas.lenses.map((l) => l.id);
 const colSum = () => { const a = board.mesh.instanceColor.array; let s = 0; for (let i = 0; i < a.length; i += 7) s += a[i]; return +s.toFixed(3); };
 add(bench(`lens: apply all ${ids.length} lenses`, () => { for (const id of ids) lens.apply(id); return colSum(); }));
-add(bench('lens: apply density (one, cold cache)', () => { lens._cache?.clear?.(); lens.apply('density'); return colSum(); }));
+add(bench('lens: apply density (one, fresh engine)', () => { new LensEngine(app).apply('density'); return colSum(); }));
 add(bench('lens: apply density (one, warm)', () => { lens.apply('density'); return colSum(); }));
 add(bench('lens: valueAt over all hexes', () => { const l = data.atlas.lenses.find((x) => x.id === 'literacy'); let s = 0; for (let c = 0; c < data.world.owner.length; c++) { const v = lens.valueAt(l, c); if (v != null) s += v; } return +s.toFixed(2); }));
 

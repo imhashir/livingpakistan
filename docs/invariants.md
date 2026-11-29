@@ -16,15 +16,19 @@ this branch, and the test now pins the fixed behaviour.
 
 | | Count |
 |---|---:|
-| Invariants catalogued | 41 |
-| Proved exhaustively over the shipped data / grid | 22 |
-| Proved by a short argument (by construction) | 3 |
-| Checked by property tests (generated inputs) | 13 |
-| Checked in a real browser (Playwright, `npm run test:e2e`) | 3 |
-| **Counterexamples found** | **5** |
-| … of which real bugs, fixed here | 2 (fast-pick horizontal ray — never shipped; welcome-once empty value) |
-| … of which documented data exceptions | 2 (hexless Karachi districts; Hafizabad edge tie) |
-| … of which a too-strong claim, corrected | 1 (`rampColor` hits stops only to float rounding) |
+| Invariants catalogued (rows below) | 50 |
+| Hold — proved exhaustively over the finite grid / shipped data | 21 |
+| Hold — proved by a short argument (P1, P2), also tested | 2 |
+| Hold — checked by fast-check properties over generated inputs | 18 |
+| Hold — checked in a real browser (F1–F3, T6) | 4 |
+| Hold — single deterministic test (T4) | 1 |
+| **Refuted (counterexample found)** | **4** (I-D2, I-R3, L5, W1) |
+
+Of the four counterexamples: **one was a real bug, fixed here** (W1, welcome re-shown for an empty
+stored value); **two are legitimate data exceptions**, now pinned by name (I-D2 hexless Karachi
+districts, I-R3 Hafizabad edge tie); **one was a too-strong claim** about float arithmetic (L5).
+A fifth counterexample was found in this branch's own new code before it shipped (the fast pick
+missed exactly horizontal rays, §2) and fixed.
 
 ## 1. Hex grid (`web/src/hex.js`)
 

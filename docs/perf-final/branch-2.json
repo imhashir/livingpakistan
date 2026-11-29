@@ -1,0 +1,1170 @@
+{
+ "label": "branch",
+ "date": "2026-11-29T07:18:48.576Z",
+ "git": "dae534d",
+ "dirty": false,
+ "query": "",
+ "orbitMs": 12000,
+ "machine": {
+  "cpus": 8,
+  "gl": "SwiftShader (ANGLE) — no hardware GPU in this environment"
+ },
+ "dist": "dist",
+ "bundle": {
+  "js": [
+   {
+    "file": "index-C6xF30Ca.js",
+    "bytes": 814130,
+    "gzip": 219260,
+    "brotli": 181294
+   }
+  ],
+  "css": [
+   {
+    "file": "index-BVWq_neS.css",
+    "bytes": 79308,
+    "gzip": 15666,
+    "brotli": 13878
+   }
+  ],
+  "data": [
+   {
+    "file": "atlas.json",
+    "bytes": 338833,
+    "gzip": 91254,
+    "brotli": 60884
+   },
+   {
+    "file": "cells.json",
+    "bytes": 373394,
+    "gzip": 44742,
+    "brotli": 38061
+   },
+   {
+    "file": "layers.json",
+    "bytes": 364994,
+    "gzip": 97145,
+    "brotli": 72020
+   },
+   {
+    "file": "manifest.json",
+    "bytes": 54,
+    "gzip": 67,
+    "brotli": 58
+   },
+   {
+    "file": "sources.json",
+    "bytes": 157487,
+    "gzip": 39183,
+    "brotli": 30962
+   },
+   {
+    "file": "world.json",
+    "bytes": 648229,
+    "gzip": 101870,
+    "brotli": 87593
+   }
+  ],
+  "totals": {
+   "js": 814130,
+   "jsGzip": 219260,
+   "jsBrotli": 181294,
+   "css": 79308,
+   "cssGzip": 15666,
+   "data": 1882991,
+   "dataGzip": 374261,
+   "dataBrotli": 289578
+  },
+  "entryJs": 814130,
+  "entryJsGzip": 219260,
+  "entryJsBrotli": 181294,
+  "lazyJs": 0,
+  "bootData": {
+   "files": [
+    "manifest.json",
+    "atlas.json",
+    "cells.json",
+    "layers.json",
+    "sources.json",
+    "world.json"
+   ],
+   "bytes": 1882991,
+   "gzip": 374261,
+   "brotli": 289578
+  }
+ },
+ "scenarios": [
+  {
+   "id": "desktop-1440",
+   "viewport": "1440x900@1x",
+   "cpuThrottle": 1,
+   "note": "unthrottled CPU, SwiftShader GL",
+   "url": "http://127.0.0.1:4311/#bench",
+   "errors": [],
+   "load": {
+    "fcpMs": 68,
+    "firstFrameMs": 438,
+    "dclMs": 60,
+    "mapVisibleMs": 361,
+    "readyMs": 601,
+    "marks": {
+     "boot": 48,
+     "data": 97,
+     "scene": 139,
+     "app": 361,
+     "compiled": 361,
+     "first-frame": 587,
+     "ready": 596
+    },
+    "dataFetch": [
+     {
+      "file": "manifest.json",
+      "ms": 2.6,
+      "bytes": 354
+     },
+     {
+      "file": "atlas.json",
+      "ms": 20.4,
+      "bytes": 91921
+     },
+     {
+      "file": "sources.json",
+      "ms": 13.4,
+      "bytes": 39925
+     },
+     {
+      "file": "cells.json",
+      "ms": 16.1,
+      "bytes": 46004
+     },
+     {
+      "file": "layers.json",
+      "ms": 21,
+      "bytes": 98153
+     },
+     {
+      "file": "world.json",
+      "ms": 27,
+      "bytes": 104541
+     }
+    ],
+    "jsFetch": [
+     {
+      "file": "index-C6xF30Ca.js",
+      "ms": 23,
+      "bytes": 220332
+     }
+    ],
+    "longTasks": {
+     "n": 2,
+     "totalMs": 492,
+     "maxMs": 264
+    },
+    "scriptDurationMs": 243,
+    "taskDurationMs": 579,
+    "layoutMs": 160,
+    "wallReadyMs": 696,
+    "jsonParse": {
+     "atlas": 0.9,
+     "cells": 0.8,
+     "layers": 0.9,
+     "sources": 0.2,
+     "world": 1.5,
+     "total": 4.3
+    }
+   },
+   "orbit": {
+    "frames": 90,
+    "avgFps": 7.5,
+    "p5Fps": 3.2,
+    "p1Fps": 2.5,
+    "medianMs": 150,
+    "p95Ms": 316.7,
+    "p99Ms": 400,
+    "maxMs": 466.7,
+    "dist": {
+     "<17ms": 0.322,
+     "17-33ms": 0,
+     "33-50ms": 0.022,
+     "50-100ms": 0.044,
+     ">100ms": 0.611
+    },
+    "renders": 90,
+    "mainThreadBusyPct": 5.2,
+    "drawCallsPerFrame": 67,
+    "trianglesPerFrame": 217604,
+    "geometries": 44,
+    "textures": 5,
+    "programs": 15,
+    "longTasks": {
+     "n": 1,
+     "totalMs": 330
+    },
+    "heap": {
+     "allocMBperSec": 0.65,
+     "gcDrops": 2,
+     "freedMB": 7.4
+    },
+    "gc": {
+     "traceEvents": 6377,
+     "events": {
+      "MinorGC": {
+       "n": 2,
+       "ms": 2.3,
+       "maxMs": 1.7
+      },
+      "V8.GCScavenger": {
+       "n": 2,
+       "ms": 2,
+       "maxMs": 1.6
+      },
+      "V8.GCIncrementalMarking": {
+       "n": 44,
+       "ms": 3,
+       "maxMs": 0.4
+      },
+      "MajorGC": {
+       "n": 1,
+       "ms": 2.8,
+       "maxMs": 2.8
+      },
+      "V8.GCFinalizeMC": {
+       "n": 1,
+       "ms": 2.7,
+       "maxMs": 2.7
+      },
+      "V8.GC_MARK_COMPACTOR": {
+       "n": 1,
+       "ms": 2.6,
+       "maxMs": 2.6
+      }
+     }
+    }
+   },
+   "tour": {
+    "frames": 432,
+    "avgFps": 36,
+    "p5Fps": 59.5,
+    "p1Fps": 3.3,
+    "medianMs": 16.7,
+    "p95Ms": 16.8,
+    "p99Ms": 300.1,
+    "maxMs": 1283.3,
+    "dist": {
+     "<17ms": 0.951,
+     "17-33ms": 0.005,
+     "33-50ms": 0,
+     "50-100ms": 0.002,
+     ">100ms": 0.042
+    },
+    "renders": 50,
+    "reachedStep": 1
+   },
+   "pick": {
+    "board": {
+     "msPerCall": 0.009,
+     "hits": 0
+    },
+    "sites": {
+     "msPerCall": 0.0207,
+     "hits": 0
+    },
+    "checksum": 45150
+   },
+   "lenses": {
+    "lenses": 24,
+    "totalMs": 107,
+    "medianMs": 4.8,
+    "maxMs": 10.4,
+    "per": {
+     "terrain": 0,
+     "elevation": 0.3,
+     "farmland": 5.6,
+     "forest": 3.4,
+     "desert": 3.3,
+     "glacier": 5.6,
+     "builtup": 4.6,
+     "density": 6.4,
+     "growth": 4.8,
+     "urban": 5.6,
+     "hhsize": 4.1,
+     "language": 5.7,
+     "langdiv": 3.9,
+     "faith": 2,
+     "minority": 4.8,
+     "literacy": 8.1,
+     "gendergap": 1.6,
+     "mpi": 8.7,
+     "gold": 2,
+     "gdppc": 1.6,
+     "industry": 6.1,
+     "crop": 1.6,
+     "flood": 6.5,
+     "seismic": 10.4
+    }
+   },
+   "relief": {
+    "changes": 6,
+    "medianMs": 19.4,
+    "maxMs": 24.8
+   },
+   "hover": {
+    "frames": 45,
+    "avgFps": 11.3,
+    "p5Fps": 4.6,
+    "p1Fps": 3.8,
+    "medianMs": 33.4,
+    "p95Ms": 216.7,
+    "p99Ms": 266.6,
+    "maxMs": 366.7,
+    "dist": {
+     "<17ms": 0.333,
+     "17-33ms": 0.178,
+     "33-50ms": 0.022,
+     "50-100ms": 0.111,
+     ">100ms": 0.356
+    },
+    "renders": 28,
+    "mainThreadBusyPct": 44.4
+   },
+   "idle": {
+    "rendersPerSec": 0,
+    "mainThreadBusyPct": 4,
+    "rafFps": 59.9
+   },
+   "memory": {
+    "jsHeapAfterLoadMB": 13.4,
+    "jsHeapEndMB": 17.2,
+    "jsHeapTotalMB": 18.1,
+    "cdpUsedMB": 11.8,
+    "gpuEstimateMB": 29.1,
+    "gpu": {
+     "drawingBuffer": 6.75,
+     "renderTargets": 17.63,
+     "shadowMaps": 0,
+     "textures": 1.72,
+     "vertexBuffers": 2.99,
+     "total": 29.08,
+     "drawingBufferSize": [
+      971,
+      607
+     ],
+     "antialias": false,
+     "preserveDrawingBuffer": false,
+     "shadowMapEnabled": false,
+     "pixelRatio": 0.6746192341692543,
+     "textureCount": 21,
+     "geometryCount": 56,
+     "sceneObjects": 496,
+     "labels": 58,
+     "quality": "low",
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   }
+  },
+  {
+   "id": "tv-1080p",
+   "viewport": "1920x1080@1x",
+   "cpuThrottle": 4,
+   "note": "4x CPU throttle, SwiftShader GL",
+   "url": "http://127.0.0.1:4311/#bench",
+   "errors": [],
+   "load": {
+    "fcpMs": 76,
+    "firstFrameMs": 838,
+    "dclMs": 179,
+    "mapVisibleMs": 794,
+    "readyMs": 1508,
+    "marks": {
+     "boot": 127,
+     "data": 292,
+     "scene": 449,
+     "app": 792,
+     "compiled": 792,
+     "first-frame": 1106,
+     "ready": 1135
+    },
+    "dataFetch": [
+     {
+      "file": "manifest.json",
+      "ms": 3.1,
+      "bytes": 354
+     },
+     {
+      "file": "cells.json",
+      "ms": 11.3,
+      "bytes": 46004
+     },
+     {
+      "file": "atlas.json",
+      "ms": 14.4,
+      "bytes": 91921
+     },
+     {
+      "file": "layers.json",
+      "ms": 15.8,
+      "bytes": 98153
+     },
+     {
+      "file": "sources.json",
+      "ms": 9.3,
+      "bytes": 39925
+     },
+     {
+      "file": "world.json",
+      "ms": 20.3,
+      "bytes": 104541
+     }
+    ],
+    "jsFetch": [
+     {
+      "file": "index-C6xF30Ca.js",
+      "ms": 28,
+      "bytes": 220332
+     }
+    ],
+    "longTasks": {
+     "n": 3,
+     "totalMs": 935,
+     "maxMs": 502
+    },
+    "scriptDurationMs": 395,
+    "taskDurationMs": 1486,
+    "layoutMs": 112,
+    "wallReadyMs": 1522,
+    "jsonParse": {
+     "atlas": 4.1,
+     "cells": 4,
+     "layers": 4.6,
+     "sources": 0.5,
+     "world": 6.4,
+     "total": 19.6
+    }
+   },
+   "orbit": {
+    "frames": 74,
+    "avgFps": 6.1,
+    "p5Fps": 2.3,
+    "p1Fps": 2.2,
+    "medianMs": 183.4,
+    "p95Ms": 433.3,
+    "p99Ms": 450,
+    "maxMs": 516.7,
+    "dist": {
+     "<17ms": 0.365,
+     "17-33ms": 0.014,
+     "33-50ms": 0,
+     "50-100ms": 0.014,
+     ">100ms": 0.608
+    },
+    "renders": 74,
+    "mainThreadBusyPct": 9.1,
+    "drawCallsPerFrame": 70,
+    "trianglesPerFrame": 217868,
+    "geometries": 44,
+    "textures": 5,
+    "programs": 15,
+    "longTasks": {
+     "n": 0,
+     "totalMs": 0
+    },
+    "heap": {
+     "allocMBperSec": 0.58,
+     "gcDrops": 1,
+     "freedMB": 6.5
+    },
+    "gc": {
+     "traceEvents": 4650,
+     "events": {
+      "MinorGC": {
+       "n": 1,
+       "ms": 6.7,
+       "maxMs": 6.7
+      },
+      "V8.GCScavenger": {
+       "n": 1,
+       "ms": 6.5,
+       "maxMs": 6.5
+      },
+      "V8.GCIncrementalMarking": {
+       "n": 3,
+       "ms": 1.8,
+       "maxMs": 0.9
+      },
+      "MajorGC": {
+       "n": 1,
+       "ms": 13.4,
+       "maxMs": 13.4
+      },
+      "V8.GCFinalizeMC": {
+       "n": 1,
+       "ms": 13.3,
+       "maxMs": 13.3
+      },
+      "V8.GC_MARK_COMPACTOR": {
+       "n": 1,
+       "ms": 12.4,
+       "maxMs": 12.4
+      }
+     }
+    }
+   },
+   "tour": {
+    "frames": 367,
+    "avgFps": 29.6,
+    "p5Fps": 15,
+    "p1Fps": 2.5,
+    "medianMs": 16.7,
+    "p95Ms": 66.7,
+    "p99Ms": 400,
+    "maxMs": 1633.3,
+    "dist": {
+     "<17ms": 0.924,
+     "17-33ms": 0.014,
+     "33-50ms": 0,
+     "50-100ms": 0.014,
+     ">100ms": 0.049
+    },
+    "renders": 36,
+    "reachedStep": 1
+   },
+   "pick": {
+    "board": {
+     "msPerCall": 0.0147,
+     "hits": 5
+    },
+    "sites": {
+     "msPerCall": 0.056,
+     "hits": 0
+    },
+    "checksum": 5581295
+   },
+   "lenses": {
+    "lenses": 24,
+    "totalMs": 263.3,
+    "medianMs": 10,
+    "maxMs": 23.2,
+    "per": {
+     "terrain": 0,
+     "elevation": 1.1,
+     "farmland": 18.9,
+     "forest": 11.7,
+     "desert": 21.5,
+     "glacier": 16.5,
+     "builtup": 8,
+     "density": 14.8,
+     "growth": 21.8,
+     "urban": 10,
+     "hhsize": 23.2,
+     "language": 10.9,
+     "langdiv": 7.9,
+     "faith": 10.4,
+     "minority": 10.4,
+     "literacy": 9,
+     "gendergap": 9.4,
+     "mpi": 8.7,
+     "gold": 8.6,
+     "gdppc": 9.6,
+     "industry": 1.7,
+     "crop": 9.2,
+     "flood": 10.3,
+     "seismic": 9.5
+    }
+   },
+   "relief": {
+    "changes": 6,
+    "medianMs": 106.7,
+    "maxMs": 139.4
+   },
+   "hover": {
+    "frames": 39,
+    "avgFps": 9.7,
+    "p5Fps": 2.7,
+    "p1Fps": 2.7,
+    "medianMs": 16.7,
+    "p95Ms": 366.6,
+    "p99Ms": 366.6,
+    "maxMs": 383.3,
+    "dist": {
+     "<17ms": 0.538,
+     "17-33ms": 0,
+     "33-50ms": 0,
+     "50-100ms": 0.077,
+     ">100ms": 0.385
+    },
+    "renders": 20,
+    "mainThreadBusyPct": 7.7
+   },
+   "idle": {
+    "rendersPerSec": 0,
+    "mainThreadBusyPct": 9.2,
+    "rafFps": 59.6
+   },
+   "memory": {
+    "jsHeapAfterLoadMB": 13.2,
+    "jsHeapEndMB": 17.2,
+    "jsHeapTotalMB": 20.5,
+    "cdpUsedMB": 11.9,
+    "gpuEstimateMB": 42.8,
+    "gpu": {
+     "drawingBuffer": 10.55,
+     "renderTargets": 27.53,
+     "shadowMaps": 0,
+     "textures": 1.72,
+     "vertexBuffers": 2.99,
+     "total": 42.79,
+     "drawingBufferSize": [
+      1280,
+      720
+     ],
+     "antialias": false,
+     "preserveDrawingBuffer": false,
+     "shadowMapEnabled": false,
+     "pixelRatio": 0.6666666666666666,
+     "textureCount": 21,
+     "geometryCount": 56,
+     "sceneObjects": 496,
+     "labels": 62,
+     "quality": "low",
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   }
+  },
+  {
+   "id": "tv-720p",
+   "viewport": "1280x720@1x",
+   "cpuThrottle": 6,
+   "note": "6x CPU throttle, SwiftShader GL",
+   "url": "http://127.0.0.1:4311/#bench",
+   "errors": [],
+   "load": {
+    "fcpMs": 84,
+    "firstFrameMs": 1158,
+    "dclMs": 228,
+    "mapVisibleMs": 1096,
+    "readyMs": 1856,
+    "marks": {
+     "boot": 157,
+     "data": 388,
+     "scene": 604,
+     "app": 1094,
+     "compiled": 1094,
+     "first-frame": 1493,
+     "ready": 1844
+    },
+    "dataFetch": [
+     {
+      "file": "manifest.json",
+      "ms": 4.1,
+      "bytes": 354
+     },
+     {
+      "file": "atlas.json",
+      "ms": 11.9,
+      "bytes": 91921
+     },
+     {
+      "file": "cells.json",
+      "ms": 8.9,
+      "bytes": 46004
+     },
+     {
+      "file": "layers.json",
+      "ms": 13.2,
+      "bytes": 98153
+     },
+     {
+      "file": "sources.json",
+      "ms": 6.9,
+      "bytes": 39925
+     },
+     {
+      "file": "world.json",
+      "ms": 17.8,
+      "bytes": 104541
+     }
+    ],
+    "jsFetch": [
+     {
+      "file": "index-C6xF30Ca.js",
+      "ms": 30.9,
+      "bytes": 220332
+     }
+    ],
+    "longTasks": {
+     "n": 3,
+     "totalMs": 1265,
+     "maxMs": 708
+    },
+    "scriptDurationMs": 519,
+    "taskDurationMs": 1899,
+    "layoutMs": 171,
+    "wallReadyMs": 1963,
+    "jsonParse": {
+     "atlas": 5.6,
+     "cells": 1,
+     "layers": 7.5,
+     "sources": 0.8,
+     "world": 11.3,
+     "total": 26.2
+    }
+   },
+   "orbit": {
+    "frames": 85,
+    "avgFps": 7.1,
+    "p5Fps": 2.9,
+    "p1Fps": 2.5,
+    "medianMs": 166.7,
+    "p95Ms": 350,
+    "p99Ms": 399.9,
+    "maxMs": 500,
+    "dist": {
+     "<17ms": 0.353,
+     "17-33ms": 0.012,
+     "33-50ms": 0,
+     "50-100ms": 0.012,
+     ">100ms": 0.624
+    },
+    "renders": 85,
+    "mainThreadBusyPct": 15,
+    "drawCallsPerFrame": 69,
+    "trianglesPerFrame": 217775,
+    "geometries": 44,
+    "textures": 5,
+    "programs": 15,
+    "longTasks": {
+     "n": 1,
+     "totalMs": 409
+    },
+    "heap": {
+     "allocMBperSec": 0.64,
+     "gcDrops": 1,
+     "freedMB": 6.6
+    },
+    "gc": {
+     "traceEvents": 5217,
+     "events": {
+      "MinorGC": {
+       "n": 1,
+       "ms": 7.1,
+       "maxMs": 7.1
+      },
+      "V8.GCScavenger": {
+       "n": 1,
+       "ms": 7,
+       "maxMs": 7
+      },
+      "V8.GCIncrementalMarking": {
+       "n": 4,
+       "ms": 2.8,
+       "maxMs": 1
+      },
+      "MajorGC": {
+       "n": 1,
+       "ms": 10.9,
+       "maxMs": 10.9
+      },
+      "V8.GCFinalizeMC": {
+       "n": 1,
+       "ms": 10.7,
+       "maxMs": 10.7
+      },
+      "V8.GC_MARK_COMPACTOR": {
+       "n": 1,
+       "ms": 10.7,
+       "maxMs": 10.7
+      }
+     }
+    }
+   },
+   "tour": {
+    "frames": 407,
+    "avgFps": 32.6,
+    "p5Fps": 29.9,
+    "p1Fps": 3,
+    "medianMs": 16.7,
+    "p95Ms": 33.4,
+    "p99Ms": 333.3,
+    "maxMs": 1600,
+    "dist": {
+     "<17ms": 0.936,
+     "17-33ms": 0.015,
+     "33-50ms": 0,
+     "50-100ms": 0.007,
+     ">100ms": 0.042
+    },
+    "renders": 51,
+    "reachedStep": 1
+   },
+   "pick": {
+    "board": {
+     "msPerCall": 0.0533,
+     "hits": 18
+    },
+    "sites": {
+     "msPerCall": 0.1497,
+     "hits": 0
+    },
+    "checksum": 23121381
+   },
+   "lenses": {
+    "lenses": 24,
+    "totalMs": 352.2,
+    "medianMs": 13.9,
+    "maxMs": 40.8,
+    "per": {
+     "terrain": 0,
+     "elevation": 1.6,
+     "farmland": 18.6,
+     "forest": 13.9,
+     "desert": 15.1,
+     "glacier": 10,
+     "builtup": 20.1,
+     "density": 31.2,
+     "growth": 40.8,
+     "urban": 14.2,
+     "hhsize": 18,
+     "language": 22.6,
+     "langdiv": 12.1,
+     "faith": 13,
+     "minority": 17.6,
+     "literacy": 12.9,
+     "gendergap": 14.3,
+     "mpi": 13.1,
+     "gold": 13.1,
+     "gdppc": 9.6,
+     "industry": 9.6,
+     "crop": 11,
+     "flood": 16,
+     "seismic": 3.5
+    }
+   },
+   "relief": {
+    "changes": 6,
+    "medianMs": 142.8,
+    "maxMs": 209.5
+   },
+   "hover": {
+    "frames": 55,
+    "avgFps": 13.3,
+    "p5Fps": 3.3,
+    "p1Fps": 3.2,
+    "medianMs": 16.7,
+    "p95Ms": 300,
+    "p99Ms": 316.6,
+    "maxMs": 350,
+    "dist": {
+     "<17ms": 0.673,
+     "17-33ms": 0.018,
+     "33-50ms": 0,
+     "50-100ms": 0.018,
+     ">100ms": 0.291
+    },
+    "renders": 36,
+    "mainThreadBusyPct": 18.4
+   },
+   "idle": {
+    "rendersPerSec": 0,
+    "mainThreadBusyPct": 12.7,
+    "rafFps": 59.7
+   },
+   "memory": {
+    "jsHeapAfterLoadMB": 13.4,
+    "jsHeapEndMB": 17.3,
+    "jsHeapTotalMB": 21.9,
+    "cdpUsedMB": 12,
+    "gpuEstimateMB": 29.1,
+    "gpu": {
+     "drawingBuffer": 6.75,
+     "renderTargets": 17.62,
+     "shadowMaps": 0,
+     "textures": 1.72,
+     "vertexBuffers": 2.99,
+     "total": 29.08,
+     "drawingBufferSize": [
+      1024,
+      576
+     ],
+     "antialias": false,
+     "preserveDrawingBuffer": false,
+     "shadowMapEnabled": false,
+     "pixelRatio": 0.8,
+     "textureCount": 21,
+     "geometryCount": 56,
+     "sceneObjects": 496,
+     "labels": 62,
+     "quality": "low",
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   }
+  },
+  {
+   "id": "phone-390",
+   "viewport": "390x844@2x",
+   "cpuThrottle": 4,
+   "note": "4x CPU throttle, DPR 2, touch",
+   "url": "http://127.0.0.1:4311/#bench",
+   "errors": [],
+   "load": {
+    "fcpMs": 64,
+    "firstFrameMs": 855,
+    "dclMs": 159,
+    "mapVisibleMs": 824,
+    "readyMs": 1514,
+    "marks": {
+     "boot": 111,
+     "data": 271,
+     "scene": 416,
+     "app": 823,
+     "compiled": 823,
+     "first-frame": 1105,
+     "ready": 1130
+    },
+    "dataFetch": [
+     {
+      "file": "manifest.json",
+      "ms": 3.4,
+      "bytes": 354
+     },
+     {
+      "file": "atlas.json",
+      "ms": 12.3,
+      "bytes": 91921
+     },
+     {
+      "file": "cells.json",
+      "ms": 10.3,
+      "bytes": 46004
+     },
+     {
+      "file": "sources.json",
+      "ms": 9.3,
+      "bytes": 39925
+     },
+     {
+      "file": "layers.json",
+      "ms": 13.2,
+      "bytes": 98153
+     },
+     {
+      "file": "world.json",
+      "ms": 19,
+      "bytes": 104541
+     }
+    ],
+    "jsFetch": [
+     {
+      "file": "index-C6xF30Ca.js",
+      "ms": 20.3,
+      "bytes": 220332
+     }
+    ],
+    "longTasks": {
+     "n": 3,
+     "totalMs": 938,
+     "maxMs": 554
+    },
+    "scriptDurationMs": 369,
+    "taskDurationMs": 1505,
+    "layoutMs": 123,
+    "wallReadyMs": 1528,
+    "jsonParse": {
+     "atlas": 3.4,
+     "cells": 3.7,
+     "layers": 3.9,
+     "sources": 0.4,
+     "world": 6.1,
+     "total": 17.5
+    }
+   },
+   "orbit": {
+    "frames": 114,
+    "avgFps": 9.5,
+    "p5Fps": 4,
+    "p1Fps": 3.5,
+    "medianMs": 116.7,
+    "p95Ms": 250,
+    "p99Ms": 283.3,
+    "maxMs": 416.6,
+    "dist": {
+     "<17ms": 0.316,
+     "17-33ms": 0,
+     "33-50ms": 0,
+     "50-100ms": 0.018,
+     ">100ms": 0.667
+    },
+    "renders": 114,
+    "mainThreadBusyPct": 12.1,
+    "drawCallsPerFrame": 58,
+    "trianglesPerFrame": 216858,
+    "geometries": 44,
+    "textures": 5,
+    "programs": 15,
+    "longTasks": {
+     "n": 1,
+     "totalMs": 428
+    },
+    "heap": {
+     "allocMBperSec": 0.65,
+     "gcDrops": 1,
+     "freedMB": 6.4
+    },
+    "gc": {
+     "traceEvents": 4952,
+     "events": {
+      "MinorGC": {
+       "n": 1,
+       "ms": 5.3,
+       "maxMs": 5.3
+      },
+      "V8.GCScavenger": {
+       "n": 1,
+       "ms": 4.6,
+       "maxMs": 4.6
+      },
+      "V8.GCIncrementalMarking": {
+       "n": 11,
+       "ms": 4.3,
+       "maxMs": 3.1
+      },
+      "MajorGC": {
+       "n": 1,
+       "ms": 7.3,
+       "maxMs": 7.3
+      },
+      "V8.GCFinalizeMC": {
+       "n": 1,
+       "ms": 6.6,
+       "maxMs": 6.6
+      },
+      "V8.GC_MARK_COMPACTOR": {
+       "n": 1,
+       "ms": 6.1,
+       "maxMs": 6.1
+      }
+     }
+    }
+   },
+   "tour": {
+    "frames": 468,
+    "avgFps": 37.8,
+    "p5Fps": 59.5,
+    "p1Fps": 3.5,
+    "medianMs": 16.7,
+    "p95Ms": 16.8,
+    "p99Ms": 283.3,
+    "maxMs": 766.6,
+    "dist": {
+     "<17ms": 0.949,
+     "17-33ms": 0.006,
+     "33-50ms": 0,
+     "50-100ms": 0.002,
+     ">100ms": 0.043
+    },
+    "renders": 59,
+    "reachedStep": 1
+   },
+   "pick": {
+    "board": {
+     "msPerCall": 0.0043,
+     "hits": 0
+    },
+    "sites": {
+     "msPerCall": 0.0593,
+     "hits": 0
+    },
+    "checksum": 45150
+   },
+   "lenses": {
+    "lenses": 24,
+    "totalMs": 218.2,
+    "medianMs": 9,
+    "maxMs": 19.6,
+    "per": {
+     "terrain": 0.1,
+     "elevation": 2,
+     "farmland": 12.5,
+     "forest": 8.7,
+     "desert": 9.4,
+     "glacier": 8.5,
+     "builtup": 9,
+     "density": 11.4,
+     "growth": 9,
+     "urban": 11.1,
+     "hhsize": 8.3,
+     "language": 10.5,
+     "langdiv": 7.9,
+     "faith": 19.6,
+     "minority": 11.2,
+     "literacy": 6.9,
+     "gendergap": 6.6,
+     "mpi": 7.2,
+     "gold": 9.9,
+     "gdppc": 7,
+     "industry": 12.4,
+     "crop": 9.8,
+     "flood": 10.6,
+     "seismic": 8.6
+    }
+   },
+   "relief": {
+    "changes": 6,
+    "medianMs": 80.5,
+    "maxMs": 100.7
+   },
+   "hover": {
+    "frames": 240,
+    "avgFps": 60,
+    "p5Fps": 59.5,
+    "p1Fps": 59.5,
+    "medianMs": 16.7,
+    "p95Ms": 16.8,
+    "p99Ms": 16.8,
+    "maxMs": 16.8,
+    "dist": {
+     "<17ms": 1,
+     "17-33ms": 0,
+     "33-50ms": 0,
+     "50-100ms": 0,
+     ">100ms": 0
+    },
+    "renders": 0,
+    "mainThreadBusyPct": 7.2
+   },
+   "idle": {
+    "rendersPerSec": 0,
+    "mainThreadBusyPct": 8.5,
+    "rafFps": 59.9
+   },
+   "memory": {
+    "jsHeapAfterLoadMB": 13.3,
+    "jsHeapEndMB": 17.1,
+    "jsHeapTotalMB": 18.4,
+    "cdpUsedMB": 11.8,
+    "gpuEstimateMB": 13.4,
+    "gpu": {
+     "drawingBuffer": 2.41,
+     "renderTargets": 6.3,
+     "shadowMaps": 0,
+     "textures": 1.72,
+     "vertexBuffers": 2.99,
+     "total": 13.42,
+     "drawingBufferSize": [
+      312,
+      675
+     ],
+     "antialias": false,
+     "preserveDrawingBuffer": false,
+     "shadowMapEnabled": false,
+     "pixelRatio": 0.8,
+     "textureCount": 21,
+     "geometryCount": 56,
+     "sceneObjects": 496,
+     "labels": 40,
+     "quality": "low",
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   }
+  }
+ ]
+}

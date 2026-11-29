@@ -1,0 +1,42 @@
+{
+ "desktop-home": {
+  "changedPct": 0,
+  "maxChannelDiff": 1
+ },
+ "desktop-terrain": {
+  "changedPct": 0,
+  "maxChannelDiff": 0
+ },
+ "desktop-nightlights": {
+  "changedPct": 0,
+  "maxChannelDiff": 0
+ },
+ "desktop-tour": {
+  "changedPct": 0,
+  "maxChannelDiff": 0
+ },
+ "desktop-inspector": {
+  "changedPct": 0,
+  "maxChannelDiff": 0
+ },
+ "mobile-home": {
+  "changedPct": 0,
+  "maxChannelDiff": 2
+ },
+ "mobile-terrain": {
+  "changedPct": 0,
+  "maxChannelDiff": 2
+ },
+ "mobile-nightlights": {
+  "changedPct": 0,
+  "maxChannelDiff": 0
+ },
+ "mobile-tour": {
+  "changedPct": 0.001,
+  "maxChannelDiff": 11
+ },
+ "mobile-inspector": {
+  "changedPct": 0,
+  "maxChannelDiff": 0
+ }
+}
