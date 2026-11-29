@@ -1,6 +1,7 @@
 // Application controller: wires the 3D scene, data and every HUD panel together.
 import * as THREE from 'three';
 import { el, fmt } from './ui/dom.js';
+import { LADDER } from './quality.js';
 import { Borders } from './scene/borders.js';
 import { Lines } from './scene/lines.js';
 import { Sites, KIND_META } from './scene/sites.js';
@@ -282,20 +283,21 @@ export class App {
   _buildQuality(relief) {
     const q = this.quality;
     if (!q) return null;
-    const NEXT = { low: 'auto', auto: 'high', high: 'low' };
+    // ?quality=medium is reachable from the URL; the chip carries on from there to High
+    const NEXT = { low: 'auto', medium: 'high', auto: 'high', high: 'low' };
     const NAME = { low: 'Low', auto: 'Auto', high: 'High', medium: 'Medium' };
     const chip = el('button', { class: 'quality glass chip', onclick: () => q.setMode(NEXT[q.mode]) });
     const sync = () => {
       chip.textContent = `⚙ ${NAME[q.mode]}`;
       chip.classList.toggle('on', q.mode !== 'auto');
-      chip.title = `Graphics quality: ${NAME[q.mode]}${q.mode === 'auto' ? ` (running ${NAME[q.tier]})` : ''}.\n`
+      chip.title = `Graphics quality: ${NAME[q.mode]}${q.mode === 'auto' ? ` (running ${q.stage.tier.label})` : ''}.\n`
         + 'Low is light enough for TVs and older phones; High is the full picture. Click to cycle Low → Auto → High.';
     };
     let stepped = false;
     q.onChange((tier, mode) => {
       sync();
       // say so once if auto had to lighten things mid-session
-      if (mode === 'auto' && tier !== q.guess.tier && !stepped && this.toastEl) { stepped = true; this.toast(`Switched to lighter graphics to keep the map smooth (⚙ ${NAME[tier]})`); }
+      if (mode === 'auto' && LADDER.indexOf(tier) < LADDER.indexOf(q.guess.tier) && !stepped && this.toastEl) { stepped = true; this.toast(`Switched to lighter graphics to keep the map smooth (⚙ ${q.stage.tier.label})`); }
     });
     sync();
     // sit left of the relief control whatever its width ends up being once fonts load

@@ -5,6 +5,7 @@
 //   npm run perf                                   # all scenarios → logs/perf-latest.json
 //   npm run perf -- --out docs/perf-after.json     # save somewhere else
 //   npm run perf -- --only tv-1080p --query quality=low
+//   npm run perf -- --dist /tmp/main-dist --query quality=high --tier medium
 //   npm run perf -- --profile                      # also take a CPU profile of an unminified build
 //
 // Every scenario uses the same deterministic orbit (driven by wall-clock fraction, so the camera
@@ -21,6 +22,7 @@ const flag = (k) => argv.includes(`--${k}`);
 const OUT = opt('out', 'logs/perf-latest.json');
 const ONLY = opt('only', null);
 const QUERY = opt('query', '');
+const TIER = opt('tier', null); // force a stage tier after boot, for builds whose URL can't ask for it (e.g. medium before #6)
 const LABEL = opt('label', path.basename(OUT, '.json'));
 const PORT = +opt('port', 4199);
 const ORBIT_MS = +opt('orbit', 12000);
@@ -31,6 +33,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const REPEAT = +opt('repeat', 1); // run each scenario n times and keep the median run (by ready time)
 const SCENARIOS = [
   { id: 'desktop-1440', w: 1440, h: 900, dpr: 1, cpu: 1, note: 'unthrottled CPU, SwiftShader GL' },
+  { id: 'laptop-retina', w: 1440, h: 900, dpr: 2, cpu: 1, note: 'unthrottled CPU, DPR 2 (13" retina laptop), SwiftShader GL' },
   { id: 'tv-1080p', w: 1920, h: 1080, dpr: 1, cpu: 4, note: '4x CPU throttle, SwiftShader GL' },
   { id: 'tv-720p', w: 1280, h: 720, dpr: 1, cpu: 6, note: '6x CPU throttle, SwiftShader GL' },
   { id: 'phone-390', w: 390, h: 844, dpr: 2, cpu: 4, mobile: true, note: '4x CPU throttle, DPR 2, touch' },
@@ -326,6 +329,7 @@ async function runScenario(browser, sc, url) {
   await page.goto(url, { waitUntil: 'load', timeout: 180000 });
   await page.waitForFunction(() => window.__bench?.t.ready, null, { timeout: 240000, polling: 100 });
   const wallReady = Date.now() - tNav;
+  if (TIER) await page.evaluate((t) => window.__livingpakistan.stage.setQuality(t), TIER);
   const mLoad = await metric(cdp);
   const load = await page.evaluate(() => {
     const B = window.__bench, nav = performance.getEntriesByType('navigation')[0];

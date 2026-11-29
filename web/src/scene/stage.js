@@ -11,7 +11,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { TIERS } from '../quality.js';
+import { TIERS, pixelRatioFor } from '../quality.js';
 import { bindStage } from './frame.js';
 
 export class Stage {
@@ -50,7 +50,10 @@ export class Stage {
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(container.clientWidth, container.clientHeight), 0.3, 0.55, 0.82);
     this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
+    // OutputPass draws to the canvas, so nothing reads what a swap would hand on. Without the swap
+    // the scene always lands in composer.readBuffer, the one target that needs MSAA (tier.msaa).
+    const output = new OutputPass(); output.needsSwap = false;
+    this.composer.addPass(output);
     this.timer = new THREE.Timer(); this.timer.connect?.(document);
     this.tickers = [];
     this.qualityListeners = [];
@@ -92,8 +95,8 @@ export class Stage {
   onQuality(fn) { this.qualityListeners.push(fn); }
 
   /**
-   * Switch quality tier. `scale` (≤ 1) shrinks the render target further, for the governor's
-   * last resort below the low tier.
+   * Switch quality tier. `scale` (≤ 1) shrinks the render target further, but never below one
+   * CSS pixel (pixelRatioFor).
    */
   setQuality(name, scale = 1) {
     const q = TIERS[name] || TIERS.high, prev = this.tier;
@@ -117,10 +120,12 @@ export class Stage {
   }
 
   _applyPixelRatio() {
-    const q = this.tier, w = this.container.clientWidth, h = this.container.clientHeight;
-    let pr = Math.min(window.devicePixelRatio || 1, q.pixelRatioCap);
-    if (w * h * pr * pr > q.maxPixels) pr = Math.sqrt(q.maxPixels / (w * h));
-    pr = Math.max(0.5, pr * this.renderScale);
+    const w = this.container.clientWidth, h = this.container.clientHeight;
+    const pr = pixelRatioFor(this.tier, window.devicePixelRatio, w, h, this.renderScale);
+    // MSAA only where the picture is under 2×; at 2× the edges are already fine (and high stays as it was)
+    this._msaaOk ??= !!this.renderer.getContext().getExtension('EXT_color_buffer_float'); // multisampled RGBA16F
+    const rt = this.composer.readBuffer, samples = this._msaaOk && this.tier.msaa && pr < 2 ? this.tier.msaa : 0;
+    if (rt.samples !== samples) { rt.samples = samples; rt.dispose(); }
     if (pr === this.renderer.getPixelRatio()) return;
     this.renderer.setPixelRatio(pr);
     this.composer.setPixelRatio(pr);
@@ -206,7 +211,8 @@ export class Stage {
       const moved = this._cameraChanged();
       const drew = draw && (this.capture || this._dirty || active || ambient || moved);
       if (drew) this.renderNow();
-      if (drew && drewLast) this.onFrame?.(dt * 1000);
+      // the governor judges smoothness only while something moves, not on idle ambient frames
+      if (drew && drewLast) this.onFrame?.(dt * 1000, active || moved);
       drewLast = drew;
       this._idleFrames = drew || active ? 0 : this._idleFrames + 1;
       if (moved || this._labelsDirty || this.capture) { this.labels.render(this.scene, this.camera); this._labelsDirty = false; }
