@@ -79,3 +79,14 @@ describe('HexGrid', () => {
     }
   });
 });
+
+describe('HexGrid.adjacency', () => {
+  it('entry i*6+d is neighbour(i, d), and its non-negative entries are neighbours(i) in order (exhaustive)', () => {
+    const adj = grid.adjacency;
+    expect(adj.length).toBe(grid.size * 6);
+    for (const i of all) {
+      for (let d = 0; d < 6; d++) expect(adj[i * 6 + d]).toBe(grid.neighbour(i, d));
+      expect([...adj.subarray(i * 6, i * 6 + 6)].filter((j) => j >= 0)).toEqual(grid.neighbours(i));
+    }
+  });
+});

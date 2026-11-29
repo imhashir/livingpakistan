@@ -36,14 +36,14 @@ export class Borders {
     for (const o of [...this.group.children]) { o.removeFromParent(); o.geometry?.dispose(); }
     // the curtain's shader material is rebuilt with the geometry; the three line materials are shared
     this._curtainMat?.dispose();
-    const b = this.board, w = b.world, R = b.grid.radius * 0.985;
+    const b = this.board, w = b.world, R = b.grid.radius * 0.985, adj = b.grid.adjacency;
     const buckets = { nation: [], province: [], district: [] };
     const prov = (o) => (o >= 0 ? this.districts[o].province : null);
     for (const c of b.cells) {
       const o = w.owner[c]; if (o < 0) continue;
       const [x, z] = b.worldXZ(c);
       for (let d = 0; d < 6; d++) {
-        const nb = b.grid.neighbour(c, d);
+        const nb = adj[c * 6 + d];
         const on = nb >= 0 ? w.owner[nb] : -2;
         let kind = null;
         if (on === -2) kind = 'nation';

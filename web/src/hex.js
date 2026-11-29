@@ -45,6 +45,14 @@ export class HexGrid {
     const cc = c + dc, rr = r + dr;
     return cc >= 0 && cc < this.cols && rr >= 0 && rr < this.rows ? this.index(cc, rr) : -1;
   }
+  /** Every hex's neighbours as one table: entry i*6+dir is neighbour(i, dir), or -1. Built once. */
+  get adjacency() {
+    if (!this._adj) {
+      const a = this._adj = new Int32Array(this.size * 6);
+      for (let i = 0; i < this.size; i++) for (let d = 0; d < 6; d++) a[i * 6 + d] = this.neighbour(i, d);
+    }
+    return this._adj;
+  }
   neighbours(i) {
     const [c, r] = this.colRow(i);
     const out = [];

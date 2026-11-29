@@ -28,8 +28,8 @@ export class Board {
     // Which cells get a prism: everything except open sea far from any land.
     // true ocean = sea cells connected to the Arabian Sea (bottom-left corner); inland "sea" slivers become void
     this.ocean = new Uint8Array(world.owner.length);
-    { const q = [this.grid.index(0, this.grid.rows - 1)]; this.ocean[q[0]] = 1;
-      for (let h = 0; h < q.length; h++) for (const j of this.grid.neighbours(q[h])) if (!this.ocean[j] && world.owner[j] === -1) { this.ocean[j] = 1; q.push(j); } }
+    { const q = [this.grid.index(0, this.grid.rows - 1)], adj = this.grid.adjacency; this.ocean[q[0]] = 1;
+      for (let h = 0; h < q.length; h++) for (let k = q[h] * 6, e = k + 6; k < e; k++) { const j = adj[k]; if (j >= 0 && !this.ocean[j] && world.owner[j] === -1) { this.ocean[j] = 1; q.push(j); } } }
     const dist = this._coastDistance();
     this.coastDist = dist;
     this.cells = [];
@@ -68,11 +68,11 @@ export class Board {
   }
 
   _foreignDistance() {
-    const n = this.grid.size, w = this.world, d = new Int16Array(n).fill(99), q = [];
+    const n = this.grid.size, w = this.world, d = new Int16Array(n).fill(99), q = [], adj = this.grid.adjacency;
     for (let i = 0; i < n; i++) if (w.owner[i] >= 0) { d[i] = 0; q.push(i); }
     for (let h = 0; h < q.length; h++) {
       const i = q[h];
-      for (const j of this.grid.neighbours(i)) if (w.owner[j] !== -1 && d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); }
+      for (let k = i * 6, e = k + 6; k < e; k++) { const j = adj[k]; if (j >= 0 && w.owner[j] !== -1 && d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } }
     }
     return d;
   }
@@ -88,12 +88,12 @@ export class Board {
   }
 
   _coastDistance() {
-    const n = this.grid.size, w = this.world, d = new Int16Array(n).fill(99);
+    const n = this.grid.size, w = this.world, d = new Int16Array(n).fill(99), adj = this.grid.adjacency;
     const q = [];
     for (let i = 0; i < n; i++) if (w.water[i] === 0 || w.water[i] === 3) { d[i] = 0; q.push(i); }
     for (let h = 0; h < q.length; h++) {
       const i = q[h];
-      for (const j of this.grid.neighbours(i)) if (d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); }
+      for (let k = i * 6, e = k + 6; k < e; k++) { const j = adj[k]; if (j >= 0 && d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } }
     }
     return d;
   }
