@@ -1,6 +1,6 @@
 // The hex board: one InstancedMesh of extruded hex prisms (land, sea floor, lakes) + instanced low-poly peaks.
 import * as THREE from 'three';
-import { HexGrid, ODD_RING, EVEN_RING } from '../hex.js';
+import { HexGrid, SQRT3, ODD_RING, EVEN_RING } from '../hex.js';
 import { requestRender } from './frame.js';
 import { setLow } from './environment.js';
 
@@ -376,9 +376,17 @@ export class Board {
       const a = (this.maxTop - o.y) / d.y, b = (FLOOR - o.y) / d.y;
       t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
     }
+    // ... and over the grid (a hex or more of margin each side)
+    const span = [[o.x - this.ox, d.x, g.cols * SQRT3 * g.radius], [o.z - this.oz, d.z, g.rows * 1.5 * g.radius]];
+    for (const [p, v, size] of span) {
+      const lo = -2 * g.radius, hi = size + 2 * g.radius;
+      if (Math.abs(v) < 1e-12) { if (p < lo || p > hi) return null; continue; }
+      const a = (lo - p) / v, b = (hi - p) / v;
+      t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+    }
     if (!(t1 >= t0)) return null;
     // walk the ray's footprint in ≤ 2-unit steps; each step's hex and its ring are candidates
-    const run = Math.hypot(d.x, d.z) * (t1 - t0), n = Math.min(4000, Math.ceil(run / 2) + 1);
+    const run = Math.hypot(d.x, d.z) * (t1 - t0), n = Math.ceil(run / 2) + 1;
     const seen = this._pickSeen ||= new Uint32Array(this.cells.length), stamp = (this._pickStamp = (this._pickStamp + 1) >>> 0 || 1);
     if (stamp === 1) seen.fill(0);
     const cand = this._pickCand ||= [];
