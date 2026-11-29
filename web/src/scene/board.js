@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { HexGrid, SQRT3, ODD_RING, EVEN_RING } from '../hex.js';
 import { requestRender } from './frame.js';
 import { setLow } from './environment.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const TERRAIN_COLORS = {
   sea: 0x1d4f73, lake: 0x2f7fa8, glacier: 0xeef3f7, urban: 0xb8a48c, marsh: 0x5d8a6e, forest_mtn: 0x45683f,
@@ -98,10 +99,10 @@ export class Board {
   }
 
   _buildPrisms() {
-    const geo = new THREE.CylinderGeometry(HEX_R * 0.965, HEX_R * 0.985, 1, 6, 1, false);
+    let geo = new THREE.CylinderGeometry(HEX_R * 0.965, HEX_R * 0.985, 1, 6, 1, false);
     geo.translate(0, 0.5, 0);
     // the bottom cap sits on the floor under the void plane and is never seen: drop its triangles
-    dropBottomCap(geo);
+    geo = compact(dropBottomCap(geo));
     // Normal-up flag per vertex for the shader (1 on the top cap).
     const up = new Float32Array(geo.attributes.position.count);
     for (let v = 0; v < up.length; v++) up[v] = geo.attributes.normal.getY(v) > 0.9 ? 1 : 0;
@@ -211,8 +212,8 @@ export class Board {
       for (let j = 0; j < k; j++) list.push([c, j, rise]);
     }
     this.peakList = list;
-    const geo = new THREE.ConeGeometry(1, 1, 5, 1);
-    geo.translate(0, 0.5, 0);
+    // a cone's base sits on its hex's top and faces down, where the camera never goes
+    const geo = compact(dropBottomCap(new THREE.ConeGeometry(1, 1, 5, 1).translate(0, 0.5, 0)));
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true });
     this.peakUniforms = { uSnowY: { value: 40 }, uRockY: { value: 15 }, uDim: { value: 0 } };
     mat.onBeforeCompile = (sh) => {
@@ -421,9 +422,26 @@ export class Board {
 
 const _m4a = new THREE.Matrix4(), _m4b = new THREE.Matrix4(), _hits = [];
 
-/** Remove CylinderGeometry's last group (the bottom cap) from the index. */
+/** Remove a cylinder's or cone's last group (the bottom cap) from the index. */
 function dropBottomCap(geo) {
   const g = geo.groups[geo.groups.length - 1];
   geo.setIndex(Array.from(geo.index.array.slice(0, g.start)));
   geo.clearGroups();
+  return geo;
+}
+
+/**
+ * Only the vertices the triangles use, each once. Three repeats a cap's centre per segment and the
+ * seam column for UVs, which these untextured tiles don't use; the triangles are unchanged.
+ */
+function compact(geo) {
+  geo.deleteAttribute('uv');
+  const used = [...new Set(geo.index.array)].sort((a, b) => a - b), remap = new Map(used.map((v, k) => [v, k]));
+  for (const [name, at] of Object.entries(geo.attributes)) {
+    const out = new Float32Array(used.length * at.itemSize);
+    used.forEach((v, k) => { for (let j = 0; j < at.itemSize; j++) out[k * at.itemSize + j] = at.array[v * at.itemSize + j]; });
+    geo.setAttribute(name, new THREE.BufferAttribute(out, at.itemSize));
+  }
+  geo.setIndex(Array.from(geo.index.array, (v) => remap.get(v)));
+  return mergeVertices(geo);
 }
