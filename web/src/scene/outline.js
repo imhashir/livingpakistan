@@ -7,10 +7,9 @@
 // "this one" without covering the landscape the tour flew there to show.
 import * as THREE from 'three';
 import { requestRender } from './frame.js';
+import { edgeEnds } from '../hex.js';
+import { ribbon } from './borders.js';
 
-// Corner angles (degrees, y-down map space) of the edge shared with neighbour
-// direction E, SE, SW, W, NW, NE — the same convention as scene/borders.js.
-const EDGE = [[-30, 30], [30, 90], [90, 150], [150, 210], [210, 270], [270, 330]];
 const WIDTH = 2.6;
 
 export class Outline {
@@ -38,13 +37,6 @@ export class Outline {
     scene.add(this.mesh);
   }
 
-  _neighbourInDir(cell, dir) {
-    const g = this.board.grid; const [c, r] = g.colRow(cell);
-    const off = (r & 1) ? [[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]] : [[1, 0], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]];
-    const cc = c + off[dir][0], rr = r + off[dir][1];
-    return cc >= 0 && cc < g.cols && rr >= 0 && rr < g.rows ? g.index(cc, rr) : -1;
-  }
-
   /** The cell nearest a world point. Called once per tour step, so a scan is fine. */
   cellAt(wx, wz) {
     let best = -1, bd = Infinity;
@@ -57,14 +49,7 @@ export class Outline {
   }
 
   /** A cell and its ring of neighbours — the footprint used for a point subject. */
-  rosette(cell) {
-    const out = [cell];
-    for (let d = 0; d < 6; d++) {
-      const n = this._neighbourInDir(cell, d);
-      if (n >= 0) out.push(n);
-    }
-    return out;
-  }
+  rosette(cell) { return [cell, ...this.board.grid.neighbours(cell)]; }
 
   /** Trace the perimeter of `cells`: every edge whose neighbour is outside the set. */
   show(cells) {
@@ -75,30 +60,13 @@ export class Outline {
     for (const c of set) {
       const [x, z] = b.worldXZ(c);
       for (let d = 0; d < 6; d++) {
-        const nb = this._neighbourInDir(c, d);
+        const nb = b.grid.neighbour(c, d);
         if (nb >= 0 && set.has(nb)) continue; // interior edge
-        const y = b.topY(c) + 0.9;
-        const [a0, a1] = EDGE[d];
-        segs.push([
-          [x + R * Math.cos(a0 * Math.PI / 180), z + R * Math.sin(a0 * Math.PI / 180)],
-          [x + R * Math.cos(a1 * Math.PI / 180), z + R * Math.sin(a1 * Math.PI / 180)],
-          y,
-        ]);
+        segs.push([...edgeEnds(x, z, R, d), b.topY(c) + 0.9]);
       }
     }
-    const pos = new Float32Array(segs.length * 18);
-    let k = 0;
-    for (const [[x0, z0], [x1, z1], y] of segs) {
-      const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1;
-      const nx = (-dz / L) * WIDTH / 2, nz = (dx / L) * WIDTH / 2;
-      const v = [[x0 - nx, y, z0 - nz], [x1 - nx, y, z1 - nz], [x1 + nx, y, z1 + nz],
-        [x0 - nx, y, z0 - nz], [x1 + nx, y, z1 + nz], [x0 + nx, y, z0 + nz]];
-      for (const p of v) { pos[k++] = p[0]; pos[k++] = p[1]; pos[k++] = p[2]; }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this.mesh.geometry.dispose();
-    this.mesh.geometry = g;
+    this.mesh.geometry = ribbon(segs, WIDTH);
     this.mesh.visible = true;
     this._shownAt = null; // faded in on the next tick
     requestRender({ shadows: false });

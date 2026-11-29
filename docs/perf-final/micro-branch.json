@@ -1,0 +1,86 @@
+{
+ "root": "/workspace/pakciv",
+ "date": "2026-11-29T07:22:12.107Z",
+ "node": "v24.22.1",
+ "cases": [
+  {
+   "name": "data: decode all files",
+   "iters": 117,
+   "medianMs": 7.4389,
+   "p10Ms": 6.9934,
+   "checksum": 5
+  },
+  {
+   "name": "board: construct",
+   "iters": 340,
+   "medianMs": 5.5703,
+   "p10Ms": 5.3526,
+   "checksum": 6695
+  },
+  {
+   "name": "board: setExaggeration",
+   "iters": 739,
+   "medianMs": 1.295,
+   "p10Ms": 1.2761,
+   "checksum": 6695
+  },
+  {
+   "name": "pick: 300 rays, home view",
+   "iters": 400,
+   "medianMs": 2.3974,
+   "p10Ms": 2.1921,
+   "checksum": 103322368,
+   "perCall": true
+  },
+  {
+   "name": "pick: 300 rays, close tilted",
+   "iters": 81,
+   "medianMs": 11.9623,
+   "p10Ms": 11.0417,
+   "checksum": 165999056,
+   "perCall": true
+  },
+  {
+   "name": "lens: apply all 24 lenses",
+   "iters": 55,
+   "medianMs": 18.0418,
+   "p10Ms": 17.8073,
+   "checksum": 632.262
+  },
+  {
+   "name": "lens: apply density (one, cold cache)",
+   "iters": 5001,
+   "medianMs": 0.005,
+   "p10Ms": 0.0043,
+   "checksum": 816.745
+  },
+  {
+   "name": "lens: apply density (one, warm)",
+   "iters": 5001,
+   "medianMs": 0.005,
+   "p10Ms": 0.0041,
+   "checksum": 816.745
+  },
+  {
+   "name": "lens: valueAt over all hexes",
+   "iters": 5001,
+   "medianMs": 0.0856,
+   "p10Ms": 0.0838,
+   "checksum": 140054.32
+  },
+  {
+   "name": "grid: cellAt ×100k",
+   "iters": 437,
+   "medianMs": 2.2497,
+   "p10Ms": 2.2253,
+   "checksum": 707316512
+  },
+  {
+   "name": "grid: neighbours of every hex",
+   "iters": 1890,
+   "medianMs": 0.5033,
+   "p10Ms": 0.4954,
+   "checksum": 84690
+  }
+ ]
+}

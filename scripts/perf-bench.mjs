@@ -24,9 +24,11 @@ const QUERY = opt('query', '');
 const LABEL = opt('label', path.basename(OUT, '.json'));
 const PORT = +opt('port', 4199);
 const ORBIT_MS = +opt('orbit', 12000);
+const TOUR_MS = +opt('tour', 12000);
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 // --only none skips the scenarios (e.g. with --profile)
 
+const REPEAT = +opt('repeat', 1); // run each scenario n times and keep the median run (by ready time)
 const SCENARIOS = [
   { id: 'desktop-1440', w: 1440, h: 900, dpr: 1, cpu: 1, note: 'unthrottled CPU, SwiftShader GL' },
   { id: 'tv-1080p', w: 1920, h: 1080, dpr: 1, cpu: 4, note: '4x CPU throttle, SwiftShader GL' },
@@ -54,22 +56,36 @@ async function serve(outDir) {
 }
 
 // ---------------------------------------------------------------- static analysis of the build
+const br = (buf) => zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } }).length;
 function bundleStats(dir) {
   const assets = path.join(dir, 'assets');
   const out = { js: [], css: [], data: [] };
   for (const f of fs.readdirSync(assets)) {
     if (!/\.(js|css)$/.test(f)) continue;
     const buf = fs.readFileSync(path.join(assets, f));
-    out[f.endsWith('.js') ? 'js' : 'css'].push({ file: f, bytes: buf.length, gzip: zlib.gzipSync(buf, { level: 9 }).length });
+    out[f.endsWith('.js') ? 'js' : 'css'].push({ file: f, bytes: buf.length, gzip: zlib.gzipSync(buf, { level: 9 }).length, brotli: br(buf) });
   }
   const dd = path.join(dir, 'data');
   for (const f of fs.readdirSync(dd)) {
     const buf = fs.readFileSync(path.join(dd, f));
-    out.data.push({ file: f, bytes: buf.length, gzip: zlib.gzipSync(buf, { level: 9 }).length });
+    out.data.push({ file: f, bytes: buf.length, gzip: zlib.gzipSync(buf, { level: 9 }).length, brotli: br(buf) });
   }
   const sum = (a, k) => a.reduce((s, x) => s + x[k], 0);
-  out.totals = { js: sum(out.js, 'bytes'), jsGzip: sum(out.js, 'gzip'), css: sum(out.css, 'bytes'), data: sum(out.data, 'bytes'), dataGzip: sum(out.data, 'gzip') };
-  out.entryJs = out.js.filter((x) => /^index-/.test(x.file)).reduce((s, x) => s + x.bytes, 0);
+  out.totals = { js: sum(out.js, 'bytes'), jsGzip: sum(out.js, 'gzip'), jsBrotli: sum(out.js, 'brotli'), css: sum(out.css, 'bytes'), cssGzip: sum(out.css, 'gzip'),
+    data: sum(out.data, 'bytes'), dataGzip: sum(out.data, 'gzip'), dataBrotli: sum(out.data, 'brotli') };
+  // what the first paint has to download and run: the entry chunk plus its static imports (modulepreload links)
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  const eager = new Set([...html.matchAll(/(?:src|href)="\.?\/?assets\/([^"]+\.js)"/g)].map((m) => m[1]));
+  const first = out.js.filter((x) => eager.has(x.file));
+  out.entryJs = sum(first, 'bytes'); out.entryJsGzip = sum(first, 'gzip'); out.entryJsBrotli = sum(first, 'brotli');
+  out.lazyJs = out.totals.js - out.entryJs;
+  // data the boot actually fetches (manifest-listed files), as CloudFront serves them (brotli)
+  try {
+    const man = JSON.parse(fs.readFileSync(path.join(dd, 'manifest.json')));
+    const boot = new Set(['manifest.json', ...(man.boot || man.files).map((f) => (/\./.test(f) ? f : `${f}.json`))]);
+    const bd = out.data.filter((x) => boot.has(x.file));
+    out.bootData = { files: [...boot], bytes: sum(bd, 'bytes'), gzip: sum(bd, 'gzip'), brotli: sum(bd, 'brotli') };
+  } catch {}
   return out;
 }
 
@@ -95,9 +111,11 @@ const INIT = () => {
   const hook = () => {
     const a = window.__livingpakistan;
     if (!a) return requestAnimationFrame(hook);
+    window.__bench.t.appGlobal = performance.now();
     const r = a.stage.renderer, orig = r.render.bind(r);
     r.info.autoReset = false;
     r.render = (s, c) => {
+      if (!window.__bench.t.firstFrame) window.__bench.t.firstFrame = performance.now();
       if (!window.__bench.frameRendered) { window.__bench.frameRendered = true; window.__bench.renders++; }
       return orig(s, c);
     };
@@ -199,6 +217,51 @@ const ORBIT = (ms) => new Promise((resolve) => {
   requestAnimationFrame(step);
 });
 
+// hex picking: the same 300 screen points through the board's and the sites' pickers, timed per call
+const PICK = () => {
+  const a = window.__livingpakistan, st = a.stage, THREE = a.raycaster.constructor;
+  a.home(true); st.camera.updateMatrixWorld();
+  const rc = a.raycaster, v = { x: 0, y: 0 }, pts = [];
+  for (let i = 0; i < 300; i++) pts.push([((i * 0.618034) % 1) * 1.6 - 0.8, ((i * 0.381966) % 1) * 1.6 - 0.8]);
+  const time = (fn) => { const t0 = performance.now(); let hits = 0; for (const [x, y] of pts) { v.x = x; v.y = y; rc.setFromCamera(v, st.camera); if (fn()) hits++; } return { msPerCall: +((performance.now() - t0) / pts.length).toFixed(4), hits }; };
+  time(() => a.board.pick(rc)); // warm
+  const board = time(() => a.board.pick(rc));
+  const sites = time(() => a.sites.pick(rc));
+  const cells = []; for (const [x, y] of pts) { v.x = x; v.y = y; rc.setFromCamera(v, st.camera); cells.push(a.board.pick(rc)?.cell ?? -1); }
+  return { board, sites, checksum: cells.reduce((s, c, i) => (s + (c + 2) * (i + 1)) % 1000000007, 0) };
+};
+
+// lens recompute: every lens painted once (scale + board colours + legend), timed
+const LENSES = () => {
+  const a = window.__livingpakistan, ids = a.atlas.lenses.map((l) => l.id), per = {};
+  a.setLens(ids[1]); a.setLens(ids[0]); // warm
+  const t0 = performance.now();
+  for (const id of ids) { const t = performance.now(); a.lens.apply(id); per[id] = +(performance.now() - t).toFixed(2); }
+  const total = performance.now() - t0;
+  a.setLens('elevation');
+  const v = Object.values(per).sort((x, y) => x - y);
+  return { lenses: ids.length, totalMs: +total.toFixed(1), medianMs: v[v.length >> 1], maxMs: v[v.length - 1], per };
+};
+
+// relief change: the slider rebuilds borders, rivers/roads, every site marker and the flood caps
+const RELIEF = () => {
+  const a = window.__livingpakistan, ts = [];
+  for (const v of [14, 12, 20, 12, 8, 12]) { const t = performance.now(); a.setRelief(v); ts.push(performance.now() - t); }
+  ts.sort((x, y) => x - y);
+  return { changes: ts.length, medianMs: +ts[ts.length >> 1].toFixed(1), maxMs: +ts[ts.length - 1].toFixed(1) };
+};
+
+// tour flight: play the first tour and watch frames while the camera flies its first stops
+const TOUR = (ms) => new Promise((resolve) => {
+  const a = window.__livingpakistan, B = window.__bench, r0 = B.renders, frames = []; let last = null;
+  a.tours.run(0);
+  const t0 = performance.now();
+  const step = (now) => { if (last != null) frames.push(now - last); last = now;
+    if (now - t0 >= ms) { const step = a.tours.active?.i; a.tours.stop(false); resolve({ frames, renders: B.renders - r0, ms: now - t0, reachedStep: step }); }
+    else requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+});
+
 // collect rAF intervals for `ms` without touching anything
 const WATCH = (ms) => new Promise((resolve) => {
   const B = window.__bench, r0 = B.renders, frames = []; let last = null; const t0 = performance.now();
@@ -240,14 +303,21 @@ function gcFromTrace(buf) {
   return { traceEvents: total, events: by };
 }
 
+// never let a benchmark talk to Google Analytics (it would pollute the reports and add network noise)
+async function blockAnalytics(ctx) {
+  await ctx.route(/googletagmanager\.com|google-analytics\.com|analytics\.google\.com|doubleclick\.net/, (r) => r.abort());
+}
+
 // ---------------------------------------------------------------- one scenario
 async function runScenario(browser, sc, url) {
   const ctx = await browser.newContext({ viewport: { width: sc.w, height: sc.h }, deviceScaleFactor: sc.dpr, isMobile: !!sc.mobile, hasTouch: !!sc.mobile });
   await ctx.addInitScript(() => { try { localStorage.setItem('livingpakistan.welcome.v1', '1'); } catch {} });
   await ctx.addInitScript(INIT);
+  await blockAnalytics(ctx);
   const page = await ctx.newPage();
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // the aborted analytics request logs a net::ERR_FAILED; that one is ours, not the app's
+  page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(e.message));
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable');
@@ -263,8 +333,10 @@ async function runScenario(browser, sc, url) {
     const data = res.filter((r) => /\/data\/.*\.json/.test(r.name)).map((r) => ({ file: r.name.split('/').pop(), ms: +r.duration.toFixed(1), bytes: r.transferSize || r.encodedBodySize }));
     const js = res.filter((r) => /assets\/.*\.js/.test(r.name)).map((r) => ({ file: r.name.split('/').pop(), ms: +r.duration.toFixed(1), bytes: r.transferSize || r.encodedBodySize }));
     const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
-    return { fcpMs: fcp ? +fcp.toFixed(0) : null, dclMs: +(B.t.dcl || nav.domContentLoadedEventEnd).toFixed(0), mapVisibleMs: B.t.mapVisible ? +B.t.mapVisible.toFixed(0) : null,
-      readyMs: +B.t.ready.toFixed(0), dataFetch: data, jsFetch: js,
+    // the app's own boot phases (web/src/main.js), when the build has them
+    const marks = Object.fromEntries(performance.getEntriesByType('mark').filter((m) => m.name.startsWith('lp:')).map((m) => [m.name.slice(3), +m.startTime.toFixed(0)]));
+    return { fcpMs: fcp ? +fcp.toFixed(0) : null, firstFrameMs: B.t.firstFrame ? +B.t.firstFrame.toFixed(0) : null, dclMs: +(B.t.dcl || nav.domContentLoadedEventEnd).toFixed(0), mapVisibleMs: B.t.mapVisible ? +B.t.mapVisible.toFixed(0) : null,
+      readyMs: +B.t.ready.toFixed(0), marks, dataFetch: data, jsFetch: js,
       longTasks: { n: B.lt.length, totalMs: +B.lt.reduce((s, x) => s + x[1], 0).toFixed(0), maxMs: +Math.max(0, ...B.lt.map((x) => x[1])).toFixed(0) } };
   });
   load.scriptDurationMs = +(mLoad.ScriptDuration * 1000).toFixed(0);
@@ -291,6 +363,14 @@ async function runScenario(browser, sc, url) {
   const mo1 = await metric(cdp);
   const orbitLT = await page.evaluate((n) => window.__bench.lt.slice(n), ltBefore);
   const gpu = await page.evaluate(GPU_ESTIMATE);
+  // ---- tour flight (first tour, first stops)
+  const tour = await page.evaluate(TOUR, TOUR_MS);
+  await page.evaluate(() => { const a = window.__livingpakistan; a.resetView(); a.home(true); });
+  await page.waitForTimeout(800);
+  // ---- picking and lens recompute, timed in the page (same CPU throttle)
+  const pick = await page.evaluate(PICK);
+  const lenses = await page.evaluate(LENSES);
+  const relief = await page.evaluate(RELIEF);
   // ---- hover sweep with a still camera: raycast cost
   await page.evaluate(() => { const a = window.__livingpakistan; a.home(true); a.stage.invalidate?.({ shadows: false }); });
   await page.waitForTimeout(800);
@@ -318,6 +398,8 @@ async function runScenario(browser, sc, url) {
     orbit: { ...frameStats(orbit.frames), renders: orbit.renders, mainThreadBusyPct: busy(mo0, mo1, ORBIT_MS),
       drawCallsPerFrame: +orbit.calls.toFixed(0), trianglesPerFrame: Math.round(orbit.triangles), geometries: orbit.geometries, textures: orbit.textures, programs: orbit.programs,
       longTasks: { n: orbitLT.length, totalMs: +orbitLT.reduce((s, x) => s + x[1], 0).toFixed(0) }, heap: heapStats(orbit.heap, ORBIT_MS), gc: gcFromTrace(trace) },
+    tour: { ...frameStats(tour.frames), renders: tour.renders, reachedStep: tour.reachedStep },
+    pick, lenses, relief,
     hover: { ...frameStats(hover.frames), renders: hover.renders, mainThreadBusyPct: busy(mh0, mh1, hover.ms) },
     idle: { rendersPerSec: +(idle.renders / (idle.ms / 1000)).toFixed(1), mainThreadBusyPct: busy(mi0, mi1, idle.ms), rafFps: +(1000 * idle.frames.length / idle.ms).toFixed(1) },
     memory: { jsHeapAfterLoadMB: heapAfterLoad ? +(heapAfterLoad / 1048576).toFixed(1) : null, jsHeapEndMB: heapEnd ? +(heapEnd.used / 1048576).toFixed(1) : null,
@@ -345,6 +427,7 @@ async function profileRun(browser, url) {
   const ctx = await browser.newContext({ viewport: { width: sc.w, height: sc.h } });
   await ctx.addInitScript(() => { try { localStorage.setItem('livingpakistan.welcome.v1', '1'); } catch {} });
   await ctx.addInitScript(INIT);
+  await blockAnalytics(ctx);
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
@@ -369,21 +452,26 @@ async function profileRun(browser, url) {
 }
 
 // ---------------------------------------------------------------- main
-const dist = path.join(ROOT, 'dist');
-if (!fs.existsSync(path.join(dist, 'index.html')) || flag('build')) execSync('npx vite build', { cwd: ROOT, stdio: 'inherit' });
+// --dist serves another build (e.g. main's, built in a worktree) through the same harness
+const dist = path.resolve(ROOT, opt('dist', 'dist'));
+if (!opt('dist') && (!fs.existsSync(path.join(dist, 'index.html')) || flag('build'))) execSync('npx vite build', { cwd: ROOT, stdio: 'inherit' });
 const result = { label: LABEL, date: new Date().toISOString(), git: execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim(),
   dirty: !!execSync('git status --porcelain -- web', { cwd: ROOT }).toString().trim(), query: QUERY, orbitMs: ORBIT_MS,
   machine: { cpus: (await import('node:os')).cpus().length, gl: 'SwiftShader (ANGLE) — no hardware GPU in this environment' },
-  bundle: bundleStats(dist), scenarios: [] };
-const server = await serve();
+  dist: path.relative(ROOT, dist) || '.', bundle: bundleStats(dist), scenarios: [] };
+const server = await serve(opt('dist') ? dist : undefined);
 const browser = await chromium.launch({ args: GL_ARGS });
 try {
   for (const sc of SCENARIOS) {
     if (ONLY && !ONLY.split(',').includes(sc.id)) continue;
     const url = `http://127.0.0.1:${PORT}/${QUERY ? '?' + QUERY : ''}#bench`;
     process.stderr.write(`· ${sc.id} … `);
-    const r = await runScenario(browser, sc, url);
-    process.stderr.write(`ready ${r.load.readyMs} ms, orbit ${r.orbit.avgFps} fps (p5 ${r.orbit.p5Fps}), idle ${r.idle.rendersPerSec} renders/s\n`);
+    const runs = [];
+    for (let k = 0; k < REPEAT; k++) runs.push(await runScenario(browser, sc, url));
+    runs.sort((x, y) => x.load.readyMs - y.load.readyMs);
+    const r = runs[runs.length >> 1];
+    if (REPEAT > 1) r.repeats = runs.map((x) => ({ readyMs: x.load.readyMs, orbitFps: x.orbit.avgFps, tourFps: x.tour.avgFps, pickMs: x.pick.board.msPerCall, lensesMs: x.lenses.totalMs }));
+    process.stderr.write(`ready ${r.load.readyMs} ms, orbit ${r.orbit.avgFps} fps (p5 ${r.orbit.p5Fps}), tour ${r.tour.avgFps} fps, pick ${r.pick.board.msPerCall} ms, lenses ${r.lenses.totalMs} ms, relief ${r.relief.medianMs} ms, idle ${r.idle.rendersPerSec} renders/s\n`);
     result.scenarios.push(r);
   }
 } finally { await browser.close(); await server.stop(); }

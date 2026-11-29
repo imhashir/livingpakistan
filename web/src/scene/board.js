@@ -1,8 +1,9 @@
 // The hex board: one InstancedMesh of extruded hex prisms (land, sea floor, lakes) + instanced low-poly peaks.
 import * as THREE from 'three';
-import { HexGrid } from '../hex.js';
+import { HexGrid, SQRT3, ODD_RING, EVEN_RING } from '../hex.js';
 import { requestRender } from './frame.js';
 import { setLow } from './environment.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const TERRAIN_COLORS = {
   sea: 0x1d4f73, lake: 0x2f7fa8, glacier: 0xeef3f7, urban: 0xb8a48c, marsh: 0x5d8a6e, forest_mtn: 0x45683f,
@@ -27,8 +28,8 @@ export class Board {
     // Which cells get a prism: everything except open sea far from any land.
     // true ocean = sea cells connected to the Arabian Sea (bottom-left corner); inland "sea" slivers become void
     this.ocean = new Uint8Array(world.owner.length);
-    { const q = [this.grid.index(0, this.grid.rows - 1)]; this.ocean[q[0]] = 1;
-      for (let h = 0; h < q.length; h++) for (const j of this.grid.neighbours(q[h])) if (!this.ocean[j] && world.owner[j] === -1) { this.ocean[j] = 1; q.push(j); } }
+    { const q = [this.grid.index(0, this.grid.rows - 1)], adj = this.grid.adjacency; this.ocean[q[0]] = 1;
+      for (let h = 0; h < q.length; h++) for (let k = q[h] * 6, e = k + 6; k < e; k++) { const j = adj[k]; if (j >= 0 && !this.ocean[j] && world.owner[j] === -1) { this.ocean[j] = 1; q.push(j); } } }
     const dist = this._coastDistance();
     this.coastDist = dist;
     this.cells = [];
@@ -50,7 +51,6 @@ export class Board {
   // ---- geometry helpers
   worldXZ(cell) { const [x, y] = this.grid.center(cell); return [x + this.ox, y + this.oz]; }
   mapToWorld(x, y) { return [x + this.ox, y + this.oz]; }
-  isPak(cell) { return this.world.owner[cell] >= 0; }
   topY(cell) {
     const w = this.world;
     if (w.water[cell] === 1 || w.water[cell] === 2) return -0.6 - Math.min(this.coastDist[cell], 10) * 0.55;
@@ -67,11 +67,11 @@ export class Board {
   }
 
   _foreignDistance() {
-    const n = this.grid.size, w = this.world, d = new Int16Array(n).fill(99), q = [];
+    const n = this.grid.size, w = this.world, d = new Int16Array(n).fill(99), q = [], adj = this.grid.adjacency;
     for (let i = 0; i < n; i++) if (w.owner[i] >= 0) { d[i] = 0; q.push(i); }
     for (let h = 0; h < q.length; h++) {
       const i = q[h];
-      for (const j of this.grid.neighbours(i)) if (w.owner[j] !== -1 && d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); }
+      for (let k = i * 6, e = k + 6; k < e; k++) { const j = adj[k]; if (j >= 0 && w.owner[j] !== -1 && d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } }
     }
     return d;
   }
@@ -87,21 +87,21 @@ export class Board {
   }
 
   _coastDistance() {
-    const n = this.grid.size, w = this.world, d = new Int16Array(n).fill(99);
+    const n = this.grid.size, w = this.world, d = new Int16Array(n).fill(99), adj = this.grid.adjacency;
     const q = [];
     for (let i = 0; i < n; i++) if (w.water[i] === 0 || w.water[i] === 3) { d[i] = 0; q.push(i); }
     for (let h = 0; h < q.length; h++) {
       const i = q[h];
-      for (const j of this.grid.neighbours(i)) if (d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); }
+      for (let k = i * 6, e = k + 6; k < e; k++) { const j = adj[k]; if (j >= 0 && d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } }
     }
     return d;
   }
 
   _buildPrisms() {
-    const geo = new THREE.CylinderGeometry(HEX_R * 0.965, HEX_R * 0.985, 1, 6, 1, false);
+    let geo = new THREE.CylinderGeometry(HEX_R * 0.965, HEX_R * 0.985, 1, 6, 1, false);
     geo.translate(0, 0.5, 0);
     // the bottom cap sits on the floor under the void plane and is never seen: drop its triangles
-    dropBottomCap(geo);
+    geo = compact(dropBottomCap(geo));
     // Normal-up flag per vertex for the shader (1 on the top cap).
     const up = new Float32Array(geo.attributes.position.count);
     for (let v = 0; v < up.length; v++) up[v] = geo.attributes.normal.getY(v) > 0.9 ? 1 : 0;
@@ -211,8 +211,9 @@ export class Board {
       for (let j = 0; j < k; j++) list.push([c, j, rise]);
     }
     this.peakList = list;
-    const geo = new THREE.ConeGeometry(1, 1, 5, 1);
-    geo.translate(0, 0.5, 0);
+    // the cone's base stays: the camera never sees it, but it casts into the sun's shadow map
+    // (shadows are drawn from back faces), and dropping it moved shadow edges on the ridges
+    const geo = compact(new THREE.ConeGeometry(1, 1, 5, 1).translate(0, 0.5, 0));
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true });
     this.peakUniforms = { uSnowY: { value: 40 }, uRockY: { value: 15 }, uDim: { value: 0 } };
     mat.onBeforeCompile = (sh) => {
@@ -256,7 +257,8 @@ export class Board {
     });
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.computeBoundingSphere();
-    const w = this.world;
+    // the tallest prism top bounds the slab pick() searches
+    this.maxTop = this.cells.reduce((mx, c) => Math.max(mx, this.topY(c)), FLOOR);
     const up = new THREE.Vector3(0, 1, 0);
     this.peakList.forEach(([c, j, rise], k) => {
       const [x, z] = this.worldXZ(c);
@@ -332,6 +334,19 @@ export class Board {
     requestRender();
   }
 
+  /** The board's current colouring (tiles, peaks, lens flags), for restoreColors(). */
+  snapshotColors() {
+    return { tiles: this.mesh.instanceColor.array.slice(), peaks: this.peaks.instanceColor?.array.slice(),
+      lens: this.uniforms.uLens.value, dim: this.peakUniforms.uDim.value };
+  }
+
+  restoreColors(s) {
+    this.mesh.instanceColor.array.set(s.tiles); this.mesh.instanceColor.needsUpdate = true;
+    if (s.peaks && this.peaks.instanceColor) { this.peaks.instanceColor.array.set(s.peaks); this.peaks.instanceColor.needsUpdate = true; }
+    this.uniforms.uLens.value = s.lens; this.peakUniforms.uDim.value = s.dim;
+    requestRender();
+  }
+
   setGlow(fn) {
     this.cells.forEach((c, k) => { this.glow[k] = fn(c); });
     this.mesh.geometry.attributes.aGlow.needsUpdate = true;
@@ -348,16 +363,85 @@ export class Board {
   /** Low tier: one noise octave on the tiles, no flicker in the night glow. */
   setQuality(q) { setLow(this.material, q.cheap); }
 
+  /**
+   * The hex prism under a ray, or null. Gives exactly what raycaster.intersectObject(mesh) would,
+   * but tests only the prisms whose hex the ray crosses while it is between the tallest top and
+   * the floor (a few dozen) instead of every instance. Each prism stands inside its own hex.
+   */
   pick(raycaster) {
-    const hit = raycaster.intersectObject(this.mesh, false)[0];
-    if (!hit || hit.instanceId == null) return null;
-    return { cell: this.cells[hit.instanceId], point: hit.point };
+    const ray = raycaster.ray, o = ray.origin, d = ray.direction, g = this.grid;
+    // the stretch of the ray inside the slab FLOOR ≤ y ≤ maxTop
+    let t0 = raycaster.near, t1 = raycaster.far;
+    if (Math.abs(d.y) < 1e-9) { if (o.y < FLOOR || o.y > this.maxTop) return null; }
+    else {
+      const a = (this.maxTop - o.y) / d.y, b = (FLOOR - o.y) / d.y;
+      t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+    }
+    // ... and over the grid (a hex or more of margin each side)
+    const span = [[o.x - this.ox, d.x, g.cols * SQRT3 * g.radius], [o.z - this.oz, d.z, g.rows * 1.5 * g.radius]];
+    for (const [p, v, size] of span) {
+      const lo = -2 * g.radius, hi = size + 2 * g.radius;
+      if (Math.abs(v) < 1e-12) { if (p < lo || p > hi) return null; continue; }
+      const a = (lo - p) / v, b = (hi - p) / v;
+      t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+    }
+    if (!(t1 >= t0)) return null;
+    // walk the ray's footprint in ≤ 2-unit steps; each step's hex and its ring are candidates
+    const run = Math.hypot(d.x, d.z) * (t1 - t0), n = Math.ceil(run / 2) + 1;
+    const seen = this._pickSeen ||= new Uint32Array(this.cells.length), stamp = (this._pickStamp = (this._pickStamp + 1) >>> 0 || 1);
+    if (stamp === 1) seen.fill(0);
+    const cand = this._pickCand ||= [];
+    cand.length = 0;
+    const take = (c, r) => {
+      if (c < 0 || c >= g.cols || r < 0 || r >= g.rows) return;
+      const k = this.instanceOf[g.index(c, r)];
+      if (k >= 0 && seen[k] !== stamp) { seen[k] = stamp; cand.push(k); }
+    };
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? t0 : t0 + ((t1 - t0) * i) / (n - 1);
+      const [c, r] = g.colRowAt(o.x + d.x * t - this.ox, o.z + d.z * t - this.oz);
+      take(c, r);
+      for (const [dc, dr] of (r & 1) ? ODD_RING : EVEN_RING) take(c + dc, r + dr);
+    }
+    // same per-instance test three's InstancedMesh.raycast runs, on the candidates only
+    const mesh = this.mesh, probe = (this._pickProbe ||= new THREE.Mesh());
+    probe.geometry = mesh.geometry; probe.material = mesh.material;
+    const local = _m4a, world = _m4b, hits = _hits;
+    let best = null;
+    for (const k of cand) {
+      mesh.getMatrixAt(k, local);
+      probe.matrixWorld = world.multiplyMatrices(mesh.matrixWorld, local);
+      hits.length = 0;
+      probe.raycast(raycaster, hits);
+      for (const h of hits) if (!best || h.distance < best.distance) { best = h; best.instanceId = k; }
+    }
+    if (!best) return null;
+    return { cell: this.cells[best.instanceId], point: best.point };
   }
 }
 
-/** Remove CylinderGeometry's last group (the bottom cap) from the index. */
+const _m4a = new THREE.Matrix4(), _m4b = new THREE.Matrix4(), _hits = [];
+
+/** Remove a cylinder's last group (the bottom cap) from the index. */
 function dropBottomCap(geo) {
   const g = geo.groups[geo.groups.length - 1];
   geo.setIndex(Array.from(geo.index.array.slice(0, g.start)));
   geo.clearGroups();
+  return geo;
+}
+
+/**
+ * Only the vertices the triangles use, each once. Three repeats a cap's centre per segment and the
+ * seam column for UVs, which these untextured tiles don't use; the triangles are unchanged.
+ */
+function compact(geo) {
+  geo.deleteAttribute('uv');
+  const used = [...new Set(geo.index.array)].sort((a, b) => a - b), remap = new Map(used.map((v, k) => [v, k]));
+  for (const [name, at] of Object.entries(geo.attributes)) {
+    const out = new Float32Array(used.length * at.itemSize);
+    used.forEach((v, k) => { for (let j = 0; j < at.itemSize; j++) out[k * at.itemSize + j] = at.array[v * at.itemSize + j]; });
+    geo.setAttribute(name, new THREE.BufferAttribute(out, at.itemSize));
+  }
+  geo.setIndex(Array.from(geo.index.array, (v) => remap.get(v)));
+  return mergeVertices(geo);
 }

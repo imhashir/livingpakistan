@@ -5,6 +5,7 @@ import fs from 'node:fs';
 const [a, b, la = 'before', lb = 'after'] = process.argv.slice(2);
 const A = JSON.parse(fs.readFileSync(a)), B = JSON.parse(fs.readFileSync(b));
 const ROWS = [
+  ['First frame (ms)', (s) => s.load.firstFrameMs ?? null, 'lower'],
   ['Map visible (ms)', (s) => s.load.mapVisibleMs, 'lower'],
   ['Ready (ms)', (s) => s.load.readyMs, 'lower'],
   ['Load long tasks (n / total ms)', (s) => `${s.load.longTasks.n} / ${s.load.longTasks.totalMs}`, null],
@@ -14,6 +15,11 @@ const ROWS = [
   ['Orbit p95 frame (ms)', (s) => s.orbit.p95Ms, 'lower'],
   ['Draw calls / frame', (s) => s.orbit.drawCallsPerFrame, 'lower'],
   ['Triangles / frame', (s) => s.orbit.trianglesPerFrame, 'lower'],
+  ['Tour flight avg FPS', (s) => s.tour?.avgFps ?? null, 'higher'],
+  ['Tour flight median frame (ms)', (s) => s.tour?.medianMs ?? null, 'lower'],
+  ['Hex pick (ms / call)', (s) => s.pick?.board.msPerCall ?? null, 'lower'],
+  ['All 24 lenses repainted (ms)', (s) => s.lenses?.totalMs ?? null, 'lower'],
+  ['Relief change, full rebuild (ms)', (s) => s.relief?.medianMs ?? null, 'lower'],
   ['Hover avg FPS', (s) => s.hover.avgFps, 'higher'],
   ['Idle renders / s', (s) => s.idle.rendersPerSec, 'lower'],
   ['Idle main-thread busy %', (s) => s.idle.mainThreadBusyPct, 'lower'],
@@ -28,6 +34,7 @@ const delta = (x, y, dir) => {
   if (typeof x !== 'number' || typeof y !== 'number' || !dir) return '';
   if (x === 0 && y === 0) return '';
   if (dir === 'higher' && x > 0) return ` (${(y / x).toFixed(1)}×)`;
+  if (dir === 'lower' && x > 0 && y > 0 && x / y >= 2) return ` (${(x / y).toFixed(1)}× less)`;
   if (dir === 'lower' && x > 0) return ` (${y <= x ? '−' : '+'}${Math.abs(Math.round((1 - y / x) * 100))}%)`;
   return '';
 };
@@ -42,5 +49,6 @@ for (const sa of A.scenarios) {
     console.log(`| ${name} | ${fmt(x)} | ${fmt(y)}${delta(x, y, dir)} |`);
   }
 }
-const ba = A.bundle.totals, bb = B.bundle.totals;
-console.log(`\n**Bundle** — JS ${(ba.js / 1024).toFixed(0)} KB (${(ba.jsGzip / 1024).toFixed(0)} KB gz) → ${(bb.js / 1024).toFixed(0)} KB (${(bb.jsGzip / 1024).toFixed(0)} KB gz); data ${(ba.data / 1024).toFixed(0)} KB (${(ba.dataGzip / 1024).toFixed(0)} KB gz) → ${(bb.data / 1024).toFixed(0)} KB`);
+const ba = A.bundle.totals, bb = B.bundle.totals, K = (n) => (n == null ? '—' : `${(n / 1024).toFixed(0)} KB`);
+console.log(`\n**Bundle** — JS ${K(ba.js)} (${K(ba.jsGzip)} gz) → ${K(bb.js)} (${K(bb.jsGzip)} gz); data ${K(ba.data)} (${K(ba.dataGzip)} gz) → ${K(bb.data)} (${K(bb.dataGzip)} gz)`);
+if (ba.jsBrotli && bb.jsBrotli) console.log(`first-paint JS ${K(A.bundle.entryJs)} (${K(A.bundle.entryJsBrotli)} br) → ${K(B.bundle.entryJs)} (${K(B.bundle.entryJsBrotli)} br); boot data ${K(A.bundle.bootData?.brotli)} br → ${K(B.bundle.bootData?.brotli)} br`);

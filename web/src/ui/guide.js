@@ -21,7 +21,7 @@ export class Guide {
   // ------------------------------------------------------------------ first visit
   shouldAutoShow() {
     // shown once per browser: any stored value counts as seen
-    try { if (localStorage.getItem(STORE_KEY)) return false; } catch { /* private mode */ }
+    try { if (localStorage.getItem(STORE_KEY) != null) return false; } catch { /* private mode */ }
     if (/[?&]guide=0/.test(location.search)) return false;
     return location.hash.length <= 1; // shared deep links go straight to their view
   }
@@ -113,12 +113,6 @@ export class Guide {
   }
 
   /** Screen rect for a world-space map point (projected), as a small square. */
-  _worldRect(x, y, z, size = 90) {
-    const v = new (this.app.stage.camera.position.constructor)(x, y, z).project(this.app.stage.camera);
-    const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight;
-    return { left: sx - size / 2, top: sy - size / 2, width: size, height: size };
-  }
-
   _nodeRect(n) {
     if (!n || n.classList.contains('hidden')) return null;
     // a full-screen modal backdrop: spotlight its first visible panel child instead

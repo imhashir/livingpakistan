@@ -34,23 +34,52 @@ export const LABELS = {
   parsi: 'Parsi', wheat: 'Wheat', rice: 'Rice', cotton: 'Cotton', sugarcane: 'Sugarcane', maize: 'Maize', fodder: 'Fodder', other: 'Other',
 };
 
-function rampColor(stops, t) {
+// parsed ramp stops, so colouring a hex parses no strings and allocates nothing
+const parsed = new Map();
+const stopColors = (stops) => {
+  let p = parsed.get(stops);
+  if (!p) parsed.set(stops, (p = stops.map((s) => new THREE.Color(s))));
+  return p;
+};
+
+/** Colour at t ∈ [0, 1] along a ramp, written into `out` (a new Color if omitted). */
+export function rampColor(stops, t, out = new THREE.Color()) {
   t = Math.min(1, Math.max(0, t));
-  const n = stops.length - 1, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i;
-  return new THREE.Color(stops[i]).lerp(new THREE.Color(stops[i + 1]), f);
+  const n = stops.length - 1, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i, c = stopColors(stops);
+  return out.copy(c[i]).lerp(c[i + 1], f);
 }
 
 const get = (obj, path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
+// how many lenses keep their painted board colours, so switching back is a copy
+const PAINT_CACHE = 8;
 
 export class LensEngine {
   constructor(app) {
     this.app = app;
     this.lenses = app.data.atlas.lenses;
     this.current = 'elevation';
+    // the data never changes after load, so neither does a lens's per-hex values, scale or paint
+    this._values = new Map(); this._scales = new Map(); this._paint = new Map();
   }
 
   /** Value of the lens at a hex (number | string | null). */
   valueAt(lens, cell) {
+    return this.values(lens)[cell];
+  }
+
+  /** The lens's value at every hex, computed once per lens. */
+  values(lens) {
+    let v = this._values.get(lens);
+    if (!v) {
+      const n = this.app.data.world.owner.length;
+      v = new Array(n);
+      for (let c = 0; c < n; c++) v[c] = this._valueAt(lens, c);
+      this._values.set(lens, v);
+    }
+    return v;
+  }
+
+  _valueAt(lens, cell) {
     const { world, cells, atlas } = this.app.data;
     const o = world.owner[cell];
     if (o < 0) return null;
@@ -63,18 +92,24 @@ export class LensEngine {
   }
 
   scaleFor(lens) {
+    let sc = this._scales.get(lens);
+    if (!sc) this._scales.set(lens, (sc = this._scaleFor(lens)));
+    return sc;
+  }
+
+  _scaleFor(lens) {
     const vals = [];
-    const { world } = this.app.data;
+    const all = this.values(lens);
     if (lens.scale === 'cat') {
       const counts = {};
-      for (let c = 0; c < world.owner.length; c++) {
-        const v = this.valueAt(lens, c); if (v != null) counts[v] = (counts[v] || 0) + 1;
+      for (let c = 0; c < all.length; c++) {
+        const v = all[c]; if (v != null) counts[v] = (counts[v] || 0) + 1;
       }
       const pal = CATS[lens.palette] || {};
       return { cat: true, counts, color: (v) => new THREE.Color(pal[v] || '#888888'), pal };
     }
-    for (let c = 0; c < world.owner.length; c++) {
-      const v = this.valueAt(lens, c); if (v != null && Number.isFinite(v)) vals.push(v);
+    for (let c = 0; c < all.length; c++) {
+      const v = all[c]; if (v != null && Number.isFinite(v)) vals.push(v);
     }
     vals.sort((a, b) => a - b);
     const q = (p) => vals[Math.min(vals.length - 1, Math.max(0, Math.floor(p * (vals.length - 1))))];
@@ -89,17 +124,24 @@ export class LensEngine {
       norm = (v) => 0.5 + (v - mid) / (2 * span);
     }
     const stops = RAMPS[lens.palette] || RAMPS.viridis;
-    return { cat: false, vals, lo, hi, log, norm, color: (v) => rampColor(stops, norm(v)), stops };
+    return { cat: false, vals, lo, hi, log, norm, color: (v, out) => rampColor(stops, norm(v), out), stops };
   }
 
   apply(id) {
     const lens = this.lenses.find((l) => l.id === id) || this.lenses[0];
     this.current = lens.id;
     const board = this.app.board;
-    if (lens.level === 'none') { board.paintTerrain(); this.scale = null; }
+    this.scale = lens.level === 'none' ? null : this.scaleFor(lens);
+    const cached = this._paint.get(lens);
+    if (cached) board.restoreColors(cached);
     else {
-      const sc = this.scaleFor(lens); this.scale = sc;
-      board.paintLens((c) => { const v = this.valueAt(lens, c); return v == null ? null : sc.color(v); });
+      if (lens.level === 'none') board.paintTerrain();
+      else {
+        const sc = this.scale, all = this.values(lens), tmp = new THREE.Color();
+        board.paintLens((c) => { const v = all[c]; return v == null ? null : sc.color(v, tmp); });
+      }
+      if (this._paint.size >= PAINT_CACHE) this._paint.delete(this._paint.keys().next().value);
+      this._paint.set(lens, board.snapshotColors());
     }
     this.renderLegend(lens);
     this.app.onLens?.(lens);
