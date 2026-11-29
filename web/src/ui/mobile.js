@@ -145,7 +145,7 @@ export class MobileUI {
     const note = el('small', { class: 'm-quality-note' });
     const sync = () => {
       for (const c of chips) c.classList.toggle('on', c.dataset.quality === q.mode);
-      note.textContent = q.mode === 'auto' ? `Running ${q.tier}` : q.mode === 'low' ? 'Lightest, for older phones' : 'Full detail';
+      note.textContent = q.mode === 'auto' ? `Running ${q.stage.tier.label}` : q.mode === 'low' ? 'Lightest, for older phones' : q.mode === 'medium' ? 'Medium' : 'Full detail';
     };
     q.onChange(sync); sync();
     return el('div', { class: 'm-quality' }, [el('div', { class: 'm-quality-head' }, [el('span', { text: 'Graphics' }), note]), el('div', { class: 'm-quality-chips' }, chips)]);
