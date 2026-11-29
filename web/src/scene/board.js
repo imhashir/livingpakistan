@@ -211,8 +211,9 @@ export class Board {
       for (let j = 0; j < k; j++) list.push([c, j, rise]);
     }
     this.peakList = list;
-    // a cone's base sits on its hex's top and faces down, where the camera never goes
-    const geo = compact(dropBottomCap(new THREE.ConeGeometry(1, 1, 5, 1).translate(0, 0.5, 0)));
+    // the cone's base stays: the camera never sees it, but it casts into the sun's shadow map
+    // (shadows are drawn from back faces), and dropping it moved shadow edges on the ridges
+    const geo = compact(new THREE.ConeGeometry(1, 1, 5, 1).translate(0, 0.5, 0));
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true });
     this.peakUniforms = { uSnowY: { value: 40 }, uRockY: { value: 15 }, uDim: { value: 0 } };
     mat.onBeforeCompile = (sh) => {
@@ -421,7 +422,7 @@ export class Board {
 
 const _m4a = new THREE.Matrix4(), _m4b = new THREE.Matrix4(), _hits = [];
 
-/** Remove a cylinder's or cone's last group (the bottom cap) from the index. */
+/** Remove a cylinder's last group (the bottom cap) from the index. */
 function dropBottomCap(geo) {
   const g = geo.groups[geo.groups.length - 1];
   geo.setIndex(Array.from(geo.index.array.slice(0, g.start)));
