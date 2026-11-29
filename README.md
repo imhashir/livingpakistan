@@ -292,7 +292,6 @@ Cloudflare Pages, S3 or any other static host.
 | `cells.json` | 373 KB | Per-hex population, density, modelled GDP and earthquake statistics |
 | `layers.json` | 365 KB | Line layers (rivers, canals, roads, rail, corridors, faults), 418 sites, 8 eras, Indus Waters Treaty rivers |
 | `sources.json` | 157 KB | The Almanac: 23 sources with licence, caveats and file provenance |
-| `districts.json` | 17 KB | Compact district table (names, provinces, centroids) |
 | `manifest.json` | 66 B | The list of files above |
 
 **Pipeline** ([pipeline/](pipeline)): Python.
@@ -402,7 +401,7 @@ for m in cod_ab dem landcover census2023 econ_census mpi crops gdp_grid unosat_f
 done
 
 # 2) builders → web/public/data/*.json
-for b in world atlas layers districts_web catalog manifest; do
+for b in world atlas layers catalog manifest; do
   .venv/bin/python -m pipeline.build.$b
 done
 ```
@@ -422,11 +421,11 @@ livingpakistan/
 │   │   ├── scene/            stage · board · environment · lines · sites · borders
 │   │   └── ui/               inspector · lenses · search · almanac · explorer · duel · tours
 │   │                         eras · flood · surprise · guide · panelkit · dom
-│   └── public/data/          world · atlas · cells · layers · sources · districts · manifest (.json)
+│   └── public/data/          world · atlas · cells · layers · sources · manifest (.json)
 ├── pipeline/
 │   ├── common.py             downloads + provenance, projection, hex grid
 │   ├── sources/              21 source modules (cod_ab, dem, landcover, census2023, …)
-│   └── build/                world · atlas · layers · districts_web · catalog · manifest
+│   └── build/                world · atlas · layers · catalog · manifest
 ├── scripts/                  screenshots.mjs · verify-prod.mjs · video/
 ├── docs/
 │   ├── livingpakistan-data-sources.md   pre-build data audit (usaciv → Pakistan)

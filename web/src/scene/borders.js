@@ -1,9 +1,23 @@
 // Borders drawn along hex edges: a glowing gold national frontier, province lines and faint district lines.
 import * as THREE from 'three';
 import { requestRender } from './frame.js';
+import { edgeEnds } from '../hex.js';
 
-// Corner angles (degrees, y-down map space) of the edge shared with neighbour direction E, SE, SW, W, NW, NE.
-const EDGE = [[-30, 30], [30, 90], [90, 150], [150, 210], [210, 270], [270, 330]];
+/** Flat ribbons of `width` along [[x0, z0], [x1, z1], y] segments: two triangles each. */
+export function ribbon(segs, width) {
+  const pos = new Float32Array(segs.length * 18);
+  let k = 0;
+  for (const [[x0, z0], [x1, z1], y] of segs) {
+    const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1;
+    const nx = (-dz / L) * width / 2, nz = (dx / L) * width / 2;
+    const v = [[x0 - nx, y, z0 - nz], [x1 - nx, y, z1 - nz], [x1 + nx, y, z1 + nz],
+      [x0 - nx, y, z0 - nz], [x1 + nx, y, z1 + nz], [x0 + nx, y, z0 + nz]];
+    for (const p of v) { pos[k++] = p[0]; pos[k++] = p[1]; pos[k++] = p[2]; }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  return g;
+}
 
 export class Borders {
   constructor(board, districts, scene) {
@@ -18,13 +32,6 @@ export class Borders {
     this.build();
   }
 
-  _neighbourInDir(cell, dir) {
-    const g = this.board.grid; const [c, r] = g.colRow(cell);
-    const off = (r & 1) ? [[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]] : [[1, 0], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]];
-    const cc = c + off[dir][0], rr = r + off[dir][1];
-    return cc >= 0 && cc < g.cols && rr >= 0 && rr < g.rows ? g.index(cc, rr) : -1;
-  }
-
   build() {
     for (const o of [...this.group.children]) { o.removeFromParent(); o.geometry?.dispose(); }
     // the curtain's shader material is rebuilt with the geometry; the three line materials are shared
@@ -36,7 +43,7 @@ export class Borders {
       const o = w.owner[c]; if (o < 0) continue;
       const [x, z] = b.worldXZ(c);
       for (let d = 0; d < 6; d++) {
-        const nb = this._neighbourInDir(c, d);
+        const nb = b.grid.neighbour(c, d);
         const on = nb >= 0 ? w.owner[nb] : -2;
         let kind = null;
         if (on === -2) kind = 'nation';
@@ -44,26 +51,13 @@ export class Borders {
         else if (on !== o && nb > c) kind = prov(on) !== prov(o) ? 'province' : 'district';
         if (!kind) continue;
         const y = Math.max(b.topY(c), nb >= 0 && on >= 0 ? b.topY(nb) : 0) + (kind === 'nation' ? 0.35 : 0.2);
-        const [a0, a1] = EDGE[d];
-        const p0 = [x + R * Math.cos(a0 * Math.PI / 180), z + R * Math.sin(a0 * Math.PI / 180)];
-        const p1 = [x + R * Math.cos(a1 * Math.PI / 180), z + R * Math.sin(a1 * Math.PI / 180)];
-        buckets[kind].push([p0, p1, y]);
+        buckets[kind].push([...edgeEnds(x, z, R, d), y]);
       }
     }
     requestRender({ shadows: false });
     const widths = { nation: 1.5, province: 0.9, district: 0.35 };
     for (const [kind, segs] of Object.entries(buckets)) {
-      const pos = new Float32Array(segs.length * 18);
-      let k = 0;
-      for (const [[x0, z0], [x1, z1], y] of segs) {
-        const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1;
-        const nx = (-dz / L) * widths[kind] / 2, nz = (dx / L) * widths[kind] / 2;
-        const v = [[x0 - nx, y, z0 - nz], [x1 - nx, y, z1 - nz], [x1 + nx, y, z1 + nz],
-          [x0 - nx, y, z0 - nz], [x1 + nx, y, z1 + nz], [x0 + nx, y, z0 + nz]];
-        for (const p of v) { pos[k++] = p[0]; pos[k++] = p[1]; pos[k++] = p[2]; }
-      }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const m = new THREE.Mesh(g, this.mats[kind]);
+      const m = new THREE.Mesh(ribbon(segs, widths[kind]), this.mats[kind]);
       m.renderOrder = kind === 'nation' ? 6 : 5; m.name = kind; m.visible = this.visible[kind];
       this.group.add(m);
       if (kind === 'nation') {

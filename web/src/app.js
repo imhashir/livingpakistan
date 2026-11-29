@@ -5,7 +5,7 @@ import { Borders } from './scene/borders.js';
 import { Lines } from './scene/lines.js';
 import { Sites, KIND_META } from './scene/sites.js';
 import { Outline } from './scene/outline.js';
-import { LensEngine, LABELS } from './ui/lenses.js';
+import { LensEngine } from './ui/lenses.js';
 import { Inspector } from './ui/inspector.js';
 import { Search } from './ui/search.js';
 import { Almanac } from './ui/almanac.js';
@@ -529,5 +529,3 @@ export class App {
     if (p.get('site')) { const s = this.sites.byId.get(p.get('site')); if (s) { this.select({ site: s }); this.flyToSite(s); } }
   }
 }
-
-export { LABELS };

@@ -57,7 +57,7 @@ body.mobile .m-top > * { pointer-events: auto; }
 
 .m-ico { display: grid; place-items: center; }
 .m-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.m-more .m-ico svg circle, [data-sheet=more] .m-ico svg circle { fill: currentColor; stroke: none; }
+[data-sheet=more] .m-ico svg circle { fill: currentColor; stroke: none; }
 
 /* ---------- dock */
 body.mobile .m-dock { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; z-index: 22;

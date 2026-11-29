@@ -427,13 +427,13 @@ body.guiding .modal:not(.guide-welcome) { z-index: 50; }
    panels cut at --cut, controls at a smaller 6px, nothing rounded.
    Amber means "you can act on this"; ice means "read this".
    ============================================================ */
-.tb-btn, .lens-btn, .layer-btn, .chip, .dock-collapse, .duel-chip, .exp-btn {
+.tb-btn, .lens-btn, .layer-btn, .chip, .dock-collapse, .duel-chip {
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 }
 .dock-toggle { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
 
 /* micro-labels: the small print of an instrument panel */
-.yield .k, .dock-gtitle, .card-k, .narr .k, .narr-step, .narr .src, .narr .count,
+.yield .k, .dock-gtitle, .narr .k, .narr-step, .narr .src, .narr .count,
 .legend .sc, .insp-sub, .src-note, .gw-kicker, .intro-kicker {
   font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.1em;
 }

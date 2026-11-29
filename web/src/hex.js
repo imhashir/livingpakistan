@@ -5,6 +5,16 @@ export const SQRT3 = Math.sqrt(3);
 export const ODD_RING = [[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]];
 export const EVEN_RING = [[1, 0], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]];
 
+// Corner angles (degrees, y-down map space) of the edge shared with neighbour direction E, SE, SW, W, NW, NE.
+export const EDGE = [[-30, 30], [30, 90], [90, 150], [150, 210], [210, 270], [270, 330]];
+
+/** The two end points of the edge of a hex centred at (x, z), circumradius R, facing direction dir. */
+export function edgeEnds(x, z, R, dir) {
+  const [a0, a1] = EDGE[dir];
+  return [[x + R * Math.cos(a0 * Math.PI / 180), z + R * Math.sin(a0 * Math.PI / 180)],
+    [x + R * Math.cos(a1 * Math.PI / 180), z + R * Math.sin(a1 * Math.PI / 180)]];
+}
+
 export class HexGrid {
   constructor({ radius, cols, rows }) {
     this.radius = radius; this.cols = cols; this.rows = rows; this.size = cols * rows;
@@ -28,6 +38,12 @@ export class HexGrid {
   cellAt(x, y) {
     const [col, row] = this.colRowAt(x, y);
     return col >= 0 && col < this.cols && row >= 0 && row < this.rows ? this.index(col, row) : -1;
+  }
+  /** The neighbour of hex i in direction dir (0..5: E, SE, SW, W, NW, NE), or -1 off the grid. */
+  neighbour(i, dir) {
+    const [c, r] = this.colRow(i), [dc, dr] = ((r & 1) ? ODD_RING : EVEN_RING)[dir];
+    const cc = c + dc, rr = r + dr;
+    return cc >= 0 && cc < this.cols && rr >= 0 && rr < this.rows ? this.index(cc, rr) : -1;
   }
   neighbours(i) {
     const [c, r] = this.colRow(i);
