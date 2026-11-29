@@ -21,7 +21,7 @@ export class Guide {
   // ------------------------------------------------------------------ first visit
   shouldAutoShow() {
     // shown once per browser: any stored value counts as seen
-    try { if (localStorage.getItem(STORE_KEY)) return false; } catch { /* private mode */ }
+    try { if (localStorage.getItem(STORE_KEY) != null) return false; } catch { /* private mode */ }
     if (/[?&]guide=0/.test(location.search)) return false;
     return location.hash.length <= 1; // shared deep links go straight to their view
   }
