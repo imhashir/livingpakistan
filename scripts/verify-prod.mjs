@@ -51,8 +51,7 @@ await p.close(); // two software-rendered WebGL pages at once starve each other
 // Low tier (?quality=low): loads clean, the same features work, and a still map stops drawing.
 const lp = await b.newPage({ viewport: { width: 1920, height: 1080 } });
 await lp.route(GA, (r) => r.abort());
-lconst ours = (m) => GA.test(m.location?.().url || ''); // the aborted analytics request's own console line
-p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !ours(m)) errs.push(`[low ${m.type()}] ${m.text()}`); });
+lp.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !ours(m)) errs.push(`[low ${m.type()}] ${m.text()}`); });
 lp.on('pageerror', (e) => errs.push(`[low pageerror] ${e.message}`));
 await lp.goto(`${BASE}/?quality=low#lens=elevation`, { waitUntil: 'load' });
 await lp.waitForFunction(() => window.__livingpakistan_ready === true, null, { timeout: 120000 });

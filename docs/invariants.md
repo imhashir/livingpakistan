@@ -159,14 +159,15 @@ Checked in Chromium (`npm run test:e2e`), because it needs a real WebGL loop:
 | ID | Invariant | Status |
 |---|---|---|
 | F1 | A still map draws no frames (low tier rests) | e2e |
-| F2 | A lens change, a mood change, a camera move, a quality change and a tour step each draw at least one frame | e2e |
-| F3 | Label-only changes (`requestLabels`) re-place labels without a redraw | e2e |
+| F2 | A lens, mood, camera, quality (both ways), selection-highlight and relief change, and a tour step, each draw at least one frame | e2e |
+| F3 | The home view's labels are decluttered to a handful and never overlap; on phones every visible label is on screen (M-12) | e2e |
 
 ## Not proved, and why
 
-- **Visual equivalence of the trimmed prism/peak geometry.** The triangles are unchanged for
-  prisms and only never-visible downward faces are gone for peaks, so the picture should be
-  identical; checked by pixel comparison of before/after screenshots
-  (`docs/perf-and-verification.md`), not proved.
+- **Visual equivalence of the compacted prism/peak geometry.** Not proved, but measured: ten
+  views (5 × desktop and phone, high tier, deterministic capture clock) are pixel-identical to
+  `main`, against a main-vs-main control that is also 0 %. An earlier version also dropped the
+  peaks' downward bases; the same comparison caught it moving 0.05–0.18 % of pixels (the bases
+  cast into the shadow map), and that change was reverted. See `docs/perf-and-verification.md`.
 - **Shader output.** Nothing here reasons about GLSL.
 - **Real devices.** As in the earlier audits, everything ran on SwiftShader in headless Chromium.
